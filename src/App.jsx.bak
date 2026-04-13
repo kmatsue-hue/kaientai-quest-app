@@ -1,0 +1,2117 @@
+﻿import React, { useState, useEffect, useRef } from 'react';
+
+// --- ドット絵データ ---
+const PIXEL_ARTS = {
+  hero: {
+    colors: { '.': 'transparent', 'B': '#111827', 'H': '#ef4444', 'S': '#f6c7a6', 'E': '#111827', 'W': '#f8fafc', 'P': '#fda4af', 'C': '#2563eb', 'X': '#60a5fa', 'K': '#4b5563' },
+    pixels: [
+      "....BBBB....", "...BHHHHB...", "..BHSSSSHB..", "..BSWEEWSB..", "..BSP..PSB..", "...BSSSSB...",
+      "...BCCCCB...", "..BCXXXXCB..", "..BCXXXXCB..", "...BKKKKB...", "...BK..KB...", "...BB..BB..."
+    ]
+  },
+  mage: {
+    colors: { '.': 'transparent', 'B': '#111827', 'H': '#a855f7', 'S': '#f6c7a6', 'E': '#111827', 'W': '#f8fafc', 'P': '#fda4af', 'C': '#f472b6', 'X': '#c084fc', 'K': '#6b7280' },
+    pixels: [
+      "...BBBBBB...", "..BHHHHHHB..", "..BHSSSSHB..", "..BSWEEWSB..", "..BSP..PSB..", "...BSSSSB...",
+      "...BCCCCB...", "..BCXXXXCB..", "..BCXXXXCB..", "..BCXXXXCB..", "...BK..KB...", "..BB....BB.."
+    ]
+  },
+  merchant: {
+    colors: { '.': 'transparent', 'B': '#111827', 'H': '#f59e0b', 'S': '#f6c7a6', 'E': '#111827', 'W': '#f8fafc', 'P': '#fda4af', 'C': '#22c55e', 'X': '#86efac', 'K': '#6b7280' },
+    pixels: [
+      "....BBBB....", "...BHHHHB...", "..BHSSSSHB..", "..BSWEEWSB..", "..BSP..PSB..", "...BSSSSB...",
+      "...BCCCCB...", "..BCXCCXCB..", "..BCXXXXCB..", "...BKKKKB...", "...BK..KB...", "...BB..BB..."
+    ]
+  },
+  fighter: {
+    colors: { '.': 'transparent', 'B': '#111827', 'H': '#1f2937', 'S': '#f6c7a6', 'E': '#111827', 'W': '#f8fafc', 'P': '#fda4af', 'C': '#dc2626', 'X': '#f87171', 'K': '#6b7280' },
+    pixels: [
+      "....BBBB....", "...BHHHHB...", "..BHSSSSHB..", "..BSWEEWSB..", "..BSP..PSB..", "...BSSSSB...",
+      "...BCCCCB...", "..BCXCCXCB..", "..BCXXXXCB..", "...BKKKKB...", "...BK..KB...", "...BB..BB..."
+    ]
+  },
+  priest: {
+    colors: { '.': 'transparent', 'B': '#111827', 'H': '#facc15', 'S': '#f6c7a6', 'E': '#111827', 'W': '#f8fafc', 'P': '#fda4af', 'C': '#10b981', 'X': '#6ee7b7', 'K': '#9ca3af' },
+    pixels: [
+      "....BBBB....", "...BHHHHB...", "..BHSSSSHB..", "..BSWEEWSB..", "..BSP..PSB..", "...BSSSSB...",
+      "...BCCCCB...", "..BCXWWXCB..", "..BCXXXXCB..", "...BKKKKB...", "...BK..KB...", "...BB..BB..."
+    ]
+  },
+  thief: {
+    colors: { '.': 'transparent', 'B': '#111827', 'H': '#38bdf8', 'S': '#f6c7a6', 'E': '#111827', 'W': '#f8fafc', 'P': '#fda4af', 'C': '#334155', 'X': '#94a3b8', 'K': '#6b7280' },
+    pixels: [
+      "....BBBB....", "...BHHHHB...", "..BHSSSSHB..", "..BSEEEESB..", "..BSP..PSB..", "...BSSSSB...",
+      "...BCCCCB...", "..BCXXXXCB..", "..BCXCCXCB..", "...BKKKKB...", "...BK..KB...", "...BB..BB..."
+    ]
+  }
+};
+
+const ACTION_BADGE_ARTS = {
+  contract: {
+    colors: { '.': 'transparent', 'B': '#111827', 'Y': '#facc15', 'W': '#fef9c3' },
+    pixels: [
+      "....YYYY....",
+      "...YWWWWY...",
+      "..YYWYYWYY..",
+      "..YWWWWWWY..",
+      ".YWWYYYYWWY.",
+      ".YWWWWWWWWY.",
+      ".BBBBBBBBBB.",
+      ".BYYYYYYYYB.",
+      ".BYYYYYYYYB.",
+      ".BWWWWWWWWB.",
+      ".BBBBBBBBBB.",
+      "............"
+    ]
+  },
+  estimate: {
+    colors: { '.': 'transparent', 'B': '#111827', 'P': '#c2410c', 'Y': '#fef08a', 'W': '#ffffff' },
+    pixels: [
+      "..PPPPPPPP..",
+      ".PYYYYYYYYP.",
+      ".PYWWWWWWYP.",
+      ".PYWWWWWWYP.",
+      ".PYWWWWWWYP.",
+      ".PYWWWWWWYP.",
+      ".PYYYYYYYYP.",
+      "..PPPPPPPP..",
+      "...P....P...",
+      "..P......P..",
+      "...P....P...",
+      "............"
+    ]
+  },
+  hearing: {
+    colors: { '.': 'transparent', 'B': '#111827', 'S': '#f6c7a6', 'P': '#fca5a5' },
+    pixels: [
+      "............",
+      "...BBBB.....",
+      "..BSSSB.....",
+      "..BSPSSB....",
+      "..BSPSSSB...",
+      "..BSPSPSSB..",
+      "..BSPSSSSB..",
+      "..BSSSSSB...",
+      "...BSPSSB...",
+      "....BSSB....",
+      ".....BB.....",
+      "............"
+    ]
+  },
+  default: {
+    colors: { '.': 'transparent', 'B': '#111827', 'Y': '#facc15' },
+    pixels: [
+      ".....BB.....",
+      "....BYYB....",
+      "...BYYYYB...",
+      "..BYYYYYYB..",
+      ".BYYYYYYYYB.",
+      "..BYYYYYYB..",
+      "...BYYYYB...",
+      "....BYYB....",
+      ".....BB.....",
+      "............",
+      "............",
+      "............"
+    ]
+  }
+};
+
+// --- 日本地図のドットマトリクス ---
+const JAPAN_MAP_PIXELS = [
+  "................................",
+  "................................",
+  "..........................HH....",
+  "........................HHHHH...",
+  ".........................HHH....",
+  "..........................H.....",
+  "................................",
+  ".......................TT.......",
+  "......................TTT.......",
+  ".....................TTT........",
+  ".....................TT.........",
+  "....................KKK.........",
+  "....................KKKK........",
+  "..................CCCCC.........",
+  ".................CCCCCC.........",
+  "...............NNNCCC...........",
+  "..............NNNNN.............",
+  "...........GGGGNNN..............",
+  "..........GGGGGG................",
+  ".........GGGGG..................",
+  "...........SSSS.................",
+  "............SS..................",
+  "......QQQ.......................",
+  ".....QQQQQ......................",
+  ".....QQQQ.......................",
+  "......QQ........................",
+  ".......Q........................",
+  "................................",
+  "................................",
+  "................................",
+];
+
+const MAP_COLORS = {
+  '.': 'transparent',
+  'H': '#15803d', // Hokkaido
+  'T': '#16a34a', // Tohoku
+  'K': '#22c55e', // Kanto
+  'C': '#16a34a', // Chubu
+  'N': '#15803d', // Kansai
+  'G': '#16a34a', // Chugoku
+  'S': '#22c55e', // Shikoku
+  'Q': '#15803d'  // Kyushu
+};
+
+const MAP_COORDS = {
+  "北海道": { x: 84, y: 12 },
+  "東北": { x: 71, y: 28 },
+  "関東": { x: 65, y: 40 },
+  "中部": { x: 56, y: 46 },
+  "関西": { x: 46, y: 53 },
+  "中国": { x: 31, y: 60 },
+  "四国": { x: 38, y: 68 },
+  "九州": { x: 18, y: 80 },
+};
+
+const AREA_TO_MAP_CODE = {
+  "北海道": "H",
+  "東北": "T",
+  "関東": "K",
+  "中部": "C",
+  "関西": "N",
+  "中国": "G",
+  "四国": "S",
+  "九州": "Q",
+};
+
+const AREA_LABELS = [
+  { area: "北海道", label: "北海道", x: 84, y: 6 },
+  { area: "東北", label: "東北", x: 72, y: 22 },
+  { area: "関東", label: "関東", x: 66, y: 34 },
+  { area: "中部", label: "中部", x: 56, y: 42 },
+  { area: "関西", label: "関西", x: 46, y: 49 },
+  { area: "中国", label: "中国", x: 31, y: 57 },
+  { area: "四国", label: "四国", x: 38, y: 75 },
+  { area: "九州", label: "九州", x: 18, y: 86 },
+];
+
+const PREF_TO_AREA = {
+  "北海道": "北海道",
+  "青森県": "東北", "岩手県": "東北", "宮城県": "東北", "秋田県": "東北", "山形県": "東北", "福島県": "東北",
+  "茨城県": "関東", "栃木県": "関東", "群馬県": "関東", "埼玉県": "関東", "千葉県": "関東", "東京都": "関東", "神奈川県": "関東",
+  "新潟県": "中部", "富山県": "中部", "石川県": "中部", "福井県": "中部", "山梨県": "中部", "長野県": "中部", "岐阜県": "中部", "静岡県": "中部", "愛知県": "中部",
+  "三重県": "関西", "滋賀県": "関西", "京都府": "関西", "大阪府": "関西", "兵庫県": "関西", "奈良県": "関西", "和歌山県": "関西",
+  "鳥取県": "中国", "島根県": "中国", "岡山県": "中国", "広島県": "中国", "山口県": "中国",
+  "徳島県": "四国", "香川県": "四国", "愛媛県": "四国", "高知県": "四国",
+  "福岡県": "九州", "佐賀県": "九州", "長崎県": "九州", "熊本県": "九州", "大分県": "九州", "宮崎県": "九州", "鹿児島県": "九州", "沖縄県": "九州"
+};
+
+const USERS_MASTER = {
+  "しんまい": { id: 1, charType: "hero", className: "ゆうしゃ", level: 1 },
+  "アラン": { id: 2, charType: "mage", className: "まほうつかい", level: 3 },
+  "トーマス": { id: 3, charType: "merchant", className: "しょうにん", level: 5 },
+  "レジェンド": { id: 4, charType: "hero", className: "でんせつ", level: 10 }
+};
+
+const CHAR_CLASSES = [
+  { type: "hero", name: "ゆうしゃ" },
+  { type: "mage", name: "まほうつかい" },
+  { type: "merchant", name: "しょうにん" },
+  { type: "fighter", name: "ぶとうか" },
+  { type: "priest", name: "そうりょ" },
+  { type: "thief", name: "とうぞく" }
+];
+
+const INITIAL_USER = { id: 1, name: "しんまい", charType: "hero", className: "ゆうしゃ", level: 1, exp: 0, gold: 0, nextExp: 100 };
+
+const INITIAL_KPI = {
+  hearing: { current: 395, target: 400, name: "ヒアリング", icon: "耳", color: "bg-blue-500" },
+  estimate: { current: 198, target: 200, name: "見積もり", icon: "巻", color: "bg-yellow-500" },
+  contract: { current: 29, target: 30, name: "契約", icon: "冠", color: "bg-red-500" },
+};
+
+const INITIAL_CLIENTS = [
+  { id: 1, name: "サッポロさくら苑", status: "未着手", area: "北海道", progress: { hearing: 0, estimate: 0, contract: 0 }, profit: 0 },
+  { id: 2, name: "アオモリクリニック", status: "ヒアリング中", area: "東北", progress: { hearing: 2, estimate: 0, contract: 0 }, profit: 0 },
+  { id: 3, name: "トウキョウみらい苑", status: "契約済み", area: "関東", progress: { hearing: 5, estimate: 3, contract: 1 }, profit: 1500000 },
+  { id: 4, name: "ナゴヤかいごセンター", status: "見積もり中", area: "中部", progress: { hearing: 4, estimate: 1, contract: 0 }, profit: 0 },
+  { id: 5, name: "オオサカしんりょう所", status: "未着手", area: "関西", progress: { hearing: 0, estimate: 0, contract: 0 }, profit: 0 },
+  { id: 6, name: "ヒロシマクリニック", status: "未着手", area: "中国", progress: { hearing: 0, estimate: 0, contract: 0 }, profit: 0 },
+  { id: 7, name: "タカマツしんりょう苑", status: "未着手", area: "四国", progress: { hearing: 0, estimate: 0, contract: 0 }, profit: 0 },
+  { id: 8, name: "フクオカかいごセンター", status: "未着手", area: "九州", progress: { hearing: 0, estimate: 0, contract: 0 }, profit: 0 },
+];
+
+const INITIAL_LOGS = [
+  { id: 1, date: "3/30", userName: "レジェンド", clientName: "トウキョウみらい苑", area: "関東", actionType: "契約", earnedExp: 500, sales: 1500000, profit: 450000 },
+  { id: 2, date: "3/30", userName: "アラン", clientName: "ナゴヤかいごセンター", area: "中部", actionType: "見積もり", earnedExp: 50, sales: 800000, profit: 0 },
+  { id: 3, date: "3/31", userName: "トーマス", clientName: "アオモリクリニック", area: "東北", actionType: "ヒアリング", earnedExp: 25, sales: 0, profit: 0 },
+];
+
+const ACTIONS = {
+  HEARING: { exp: 25, gold: 5, icon: "耳", baseSales: 0 },
+  ESTIMATE: { exp: 50, gold: 20, icon: "巻", baseSales: 500000 },
+  CONTRACT: { exp: 500, gold: 100, icon: "冠", baseSales: 800000 },
+};
+
+const STARTUP_POP_STORAGE_KEY = "kairntai-startup-pop-v1";
+const VILLAGE_PROFIT_UNIT = 50000;
+const VILLAGE_MILESTONES = [
+  { threshold: 50000, phase: "第1段階: 開拓と定住", title: "始まりの看板", comment: "村の名前が荒野に刻まれた。" },
+  { threshold: 100000, phase: "第1段階: 開拓と定住", title: "焚き火とテント", comment: "冒険者たちの暮らしが始まる。" },
+  { threshold: 150000, phase: "第1段階: 開拓と定住", title: "古びた井戸", comment: "生活用の水場が整った。" },
+  { threshold: 200000, phase: "第1段階: 開拓と定住", title: "家庭菜園", comment: "小さな芽が村の希望になった。" },
+  { threshold: 250000, phase: "第1段階: 開拓と定住", title: "道具置き場", comment: "開拓用の資材を保管できるようになった。" },
+  { threshold: 300000, phase: "第1段階: 開拓と定住", title: "木の家", comment: "テントが家へ進化した。" },
+  { threshold: 350000, phase: "第1段階: 開拓と定住", title: "土の道", comment: "村の移動がぐっと楽になった。" },
+  { threshold: 400000, phase: "第1段階: 開拓と定住", title: "木の柵", comment: "村を守る外周ができた。" },
+  { threshold: 450000, phase: "第1段階: 開拓と定住", title: "2人目の村人", comment: "新しい仲間が移住してきた。" },
+  { threshold: 500000, phase: "第1段階: 開拓と定住", title: "村長の家", comment: "村の中心となる拠点が完成した。" },
+
+  { threshold: 550000, phase: "第2段階: 集落から村へ", title: "小さな祠", comment: "村の端に祈りの場ができた。" },
+  { threshold: 600000, phase: "第2段階: 集落から村へ", title: "鶏小屋", comment: "ニワトリが走り回るにぎやかな朝。" },
+  { threshold: 650000, phase: "第2段階: 集落から村へ", title: "松明の街灯", comment: "夜道が明るく安全になった。" },
+  { threshold: 700000, phase: "第2段階: 集落から村へ", title: "石造りの橋", comment: "小川を越えて行き来しやすくなった。" },
+  { threshold: 750000, phase: "第2段階: 集落から村へ", title: "雑貨屋", comment: "アイテムを扱う店が開いた。" },
+  { threshold: 800000, phase: "第2段階: 集落から村へ", title: "行商人の荷車", comment: "外からの交易が始まった。" },
+  { threshold: 850000, phase: "第2段階: 集落から村へ", title: "花壇", comment: "村の景色が華やいだ。" },
+  { threshold: 900000, phase: "第2段階: 集落から村へ", title: "鍛冶屋", comment: "煙突の煙がたなびく工房が稼働。" },
+  { threshold: 950000, phase: "第2段階: 集落から村へ", title: "水車小屋", comment: "水車が回り、産業が動き始めた。" },
+  { threshold: 1000000, phase: "第2段階: 集落から村へ", title: "中央噴水", comment: "広場に象徴となる噴水ができた。" },
+
+  { threshold: 1050000, phase: "第3段階: 産業の発展と豊かさ", title: "酒場", comment: "夜にも灯りがともる活気が生まれた。" },
+  { threshold: 1100000, phase: "第3段階: 産業の発展と豊かさ", title: "掲示板", comment: "情報と分析の拠点ができた。" },
+  { threshold: 1150000, phase: "第3段階: 産業の発展と豊かさ", title: "石畳の道", comment: "道路が整備され、村の格が上がった。" },
+  { threshold: 1200000, phase: "第3段階: 産業の発展と豊かさ", title: "果樹園", comment: "実りの木々が増えていく。" },
+  { threshold: 1250000, phase: "第3段階: 産業の発展と豊かさ", title: "料理人の屋台", comment: "香ばしい匂いが広場を包む。" },
+  { threshold: 1300000, phase: "第3段階: 産業の発展と豊かさ", title: "時計塔", comment: "村の時間を刻むシンボルが立った。" },
+  { threshold: 1350000, phase: "第3段階: 産業の発展と豊かさ", title: "図書室", comment: "知恵が集まる館ができた。" },
+  { threshold: 1400000, phase: "第3段階: 産業の発展と豊かさ", title: "開拓者の像", comment: "開拓の功績が像として残された。" },
+  { threshold: 1450000, phase: "第3段階: 産業の発展と豊かさ", title: "厩舎", comment: "馬が村を走るようになった。" },
+  { threshold: 1500000, phase: "第3段階: 産業の発展と豊かさ", title: "見張り塔と門", comment: "防衛設備が完成した。" },
+
+  { threshold: 1550000, phase: "第4段階: 繁栄と文化の都", title: "薬草園と診療所", comment: "医療と薬草の体制が整った。" },
+  { threshold: 1600000, phase: "第4段階: 繁栄と文化の都", title: "学問所", comment: "子どもたちが学ぶ声が響く。" },
+  { threshold: 1650000, phase: "第4段階: 繁栄と文化の都", title: "仕立て屋", comment: "村人の装いが豪華になった。" },
+  { threshold: 1700000, phase: "第4段階: 繁栄と文化の都", title: "魔術師の塔", comment: "怪しい塔と不思議な光が現れた。" },
+  { threshold: 1750000, phase: "第4段階: 繁栄と文化の都", title: "劇場", comment: "吟遊詩人の歌が夜に広がる。" },
+  { threshold: 1800000, phase: "第4段階: 繁栄と文化の都", title: "豪邸", comment: "拠点が豪華な館に改築された。" },
+  { threshold: 1850000, phase: "第4段階: 繁栄と文化の都", title: "大倉庫", comment: "交易物資を蓄える拠点が完成。" },
+  { threshold: 1900000, phase: "第4段階: 繁栄と文化の都", title: "公衆浴場", comment: "湯気とにぎわいが広場に満ちる。" },
+  { threshold: 1950000, phase: "第4段階: 繁栄と文化の都", title: "お祝い花火", comment: "夜空を祝福の光が彩る。" },
+  { threshold: 2000000, phase: "第4段階: 繁栄と文化の都", title: "迎賓館", comment: "小国のような威厳を持つ村になった。" },
+];
+
+// --- DQ風 UIコンポーネント ---
+const DqWindow = ({ children, className = "", title = "" }) => (
+  <div className={`relative fc-window p-4 text-white ${className}`}>
+    {title && (
+      <div className="absolute -top-[14px] left-4 fc-window-title px-2 text-[15px] sm:text-[17px] text-white">
+        {title}
+      </div>
+    )}
+    <div className={title ? "mt-1" : ""}>
+      {children}
+    </div>
+  </div>
+);
+
+const DqCommand = ({ children, onClick, disabled, className = "", isActive = false }) => (
+  <button
+    onClick={onClick}
+    disabled={disabled}
+    className={`group relative w-full text-left pl-6 py-1.5 sm:py-2 focus:outline-none transition-none text-[15px] sm:text-[17px] leading-loose fc-command ${disabled ? 'is-disabled' : ''} ${className}`}
+  >
+    <span className={`absolute left-1 top-1/2 -translate-y-1/2 text-[14px] fc-command-cursor ${isActive ? 'animate-blink opacity-100' : 'opacity-0 group-hover:opacity-100 group-focus:opacity-100'}`}>
+      ▶
+    </span>
+    {children}
+  </button>
+);
+
+const ProgressBar = ({ current, target, colorClass }) => {
+  const percentage = Math.min(100, Math.max(0, (current / target) * 100));
+  return (
+    <div className="fc-progress">
+      <div className={`fc-progress-fill ${colorClass} transition-all duration-1000`} style={{ width: `${percentage}%` }}></div>
+    </div>
+  );
+};
+
+const PixelCharacter = ({ type = 'hero', size = 48, className = "" }) => {
+  const art = PIXEL_ARTS[type] || PIXEL_ARTS.hero;
+  return (
+    <svg width={size} height={size} viewBox={`0 0 ${art.pixels[0].length} ${art.pixels.length}`} className={`pixel-art drop-shadow-md ${className}`} style={{ shapeRendering: 'crispEdges' }}>
+      {art.pixels.map((rowStr, y) => rowStr.split('').map((char, x) => {
+        if (art.colors[char] === 'transparent') return null;
+        return <rect key={`${x}-${y}`} x={x} y={y} width="1.05" height="1.05" fill={art.colors[char]} />;
+      }))}
+    </svg>
+  );
+};
+
+const PixelActionBadge = ({ type = 'default', size = 24, className = "" }) => {
+  const art = ACTION_BADGE_ARTS[type] || ACTION_BADGE_ARTS.default;
+  return (
+    <svg width={size} height={size} viewBox={`0 0 ${art.pixels[0].length} ${art.pixels.length}`} className={`pixel-art ${className}`} style={{ shapeRendering: 'crispEdges' }}>
+      {art.pixels.map((rowStr, y) => rowStr.split('').map((char, x) => {
+        if (art.colors[char] === 'transparent') return null;
+        return <rect key={`badge-${x}-${y}`} x={x} y={y} width="1.05" height="1.05" fill={art.colors[char]} />;
+      }))}
+    </svg>
+  );
+};
+
+const formatG = (num) => new Intl.NumberFormat('ja-JP').format(num) + " G";
+const formatId = (id) => "No." + String(id || 999).padStart(3, '0');
+
+const getActionBadgeType = (actionType) => {
+  if (actionType.includes("契約")) return "contract";
+  if (actionType.includes("見積もり")) return "estimate";
+  if (actionType.includes("ヒアリング")) return "hearing";
+  return "default";
+};
+
+export default function App() {
+  const [currentScreen, setCurrentScreen] = useState('home'); 
+  const [guildTab, setGuildTab] = useState('sales'); 
+  const [mapZoom, setMapZoom] = useState(1);
+  const [user, setUser] = useState(INITIAL_USER);
+  const [isEditingProfile, setIsEditingProfile] = useState(false);
+  const [editName, setEditName] = useState("");
+  const [editCharType, setEditCharType] = useState("");
+  const [selectedUserProfile, setSelectedUserProfile] = useState(null);
+  const [kpi, setKpi] = useState(INITIAL_KPI);
+  const [clients, setClients] = useState(INITIAL_CLIENTS);
+  const [logs, setLogs] = useState(INITIAL_LOGS);
+  const [selectedClientId, setSelectedClientId] = useState("");
+  const [editProgress, setEditProgress] = useState(null); // 進捗編集用のステート
+  const [popup, setPopup] = useState({ show: false, message: "", isHighlight: false });
+  const timerRef = useRef(null);
+  const audioCtxRef = useRef(null);
+  const queuedBgmRef = useRef(false);
+
+  // 選択されたクライアントが変わったら、編集用ステートにコピー
+  useEffect(() => {
+    if (selectedClientId) {
+      const client = clients.find(c => String(c.id) === selectedClientId);
+      if (client) {
+        setEditProgress({ ...client.progress, profit: client.profit || 0 });
+      }
+    } else {
+      setEditProgress(null);
+    }
+  }, [selectedClientId, clients]);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) {
+        clearTimeout(timerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    let saved = null;
+    try {
+      const raw = localStorage.getItem(STARTUP_POP_STORAGE_KEY);
+      saved = raw ? JSON.parse(raw) : null;
+    } catch {
+      saved = null;
+    }
+    if (!saved?.message) return;
+
+    setPopup({ show: true, message: saved.message, isHighlight: true });
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => setPopup({ show: false, message: "", isHighlight: false }), 4500);
+    playRetroBgm();
+
+    try {
+      localStorage.removeItem(STARTUP_POP_STORAGE_KEY);
+    } catch {
+      // ignore localStorage errors
+    }
+  }, []);
+
+  useEffect(() => {
+    const handleFirstInteraction = () => {
+      if (!queuedBgmRef.current) return;
+      queuedBgmRef.current = false;
+      playRetroBgm();
+    };
+
+    window.addEventListener("pointerdown", handleFirstInteraction);
+    window.addEventListener("keydown", handleFirstInteraction);
+    return () => {
+      window.removeEventListener("pointerdown", handleFirstInteraction);
+      window.removeEventListener("keydown", handleFirstInteraction);
+    };
+  }, []);
+
+  const playRetroBgm = () => {
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!audioCtxRef.current) {
+        audioCtxRef.current = new Ctx();
+      }
+      const ctx = audioCtxRef.current;
+      const startSequence = () => {
+        const now = ctx.currentTime + 0.02;
+        const master = ctx.createGain();
+        master.gain.setValueAtTime(0.0001, now);
+        master.gain.exponentialRampToValueAtTime(0.08, now + 0.02);
+        master.connect(ctx.destination);
+
+        const notes = [
+          { f: 523.25, d: 0.12 },
+          { f: 659.25, d: 0.12 },
+          { f: 783.99, d: 0.12 },
+          { f: 1046.5, d: 0.22 },
+          { f: 783.99, d: 0.10 },
+          { f: 880.0, d: 0.10 },
+          { f: 987.77, d: 0.16 },
+          { f: 1318.51, d: 0.30 },
+        ];
+
+        let t = now;
+        notes.forEach((note, index) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = index % 3 === 0 ? "triangle" : "square";
+          osc.frequency.setValueAtTime(note.f, t);
+          gain.gain.setValueAtTime(0.001, t);
+          gain.gain.exponentialRampToValueAtTime(0.18, t + 0.01);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + note.d);
+          osc.connect(gain);
+          gain.connect(master);
+          osc.start(t);
+          osc.stop(t + note.d + 0.03);
+          t += note.d;
+        });
+
+        master.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+      };
+
+      if (ctx.state === "suspended") {
+        ctx.resume().then(startSequence).catch(() => {
+          queuedBgmRef.current = true;
+        });
+        return;
+      }
+
+      startSequence();
+    } catch {
+      // 音声再生失敗時は無視
+    }
+  };
+
+  const getCharInfo = (userName) => {
+    if (userName === user.name) {
+      return { id: user.id, charType: user.charType, className: user.className, level: user.level };
+    }
+    return USERS_MASTER[userName] || { id: 999, charType: 'hero', className: 'みならい', level: 1 };
+  };
+
+  const getBorderClassByLevel = (level) => {
+    if (level >= 10) return "animate-rainbow-border border-[3px]";
+    if (level >= 5) return "border-yellow-400 shadow-[0_0_8px_rgba(250,204,21,0.8)] border-[3px]";
+    if (level >= 4) return "border-gray-300 shadow-[0_0_8px_rgba(209,213,219,0.8)] border-[3px]";
+    if (level >= 3) return "border-orange-400 shadow-[0_0_8px_rgba(251,146,60,0.8)] border-[3px]";
+    if (level >= 2) return "border-blue-400 shadow-[0_0_8px_rgba(96,165,250,0.8)] border-[3px]";
+    return "border-white border-[3px]";
+  };
+
+  const getBgColorByLevel = (level) => {
+    if (level >= 25) return "bg-gradient-to-br from-yellow-500 to-red-600";
+    if (level >= 20) return "bg-purple-900";
+    if (level >= 15) return "bg-red-900";
+    if (level >= 10) return "bg-blue-900";
+    if (level >= 5) return "bg-green-900";
+    return "bg-black";
+  };
+
+  const handleSaveProfile = () => {
+    if (!editName.trim()) {
+      alert("なまえを いれてください。");
+      return;
+    }
+    const selectedClass = CHAR_CLASSES.find(c => c.type === editCharType) || CHAR_CLASSES[0];
+    
+    if (user.name !== editName.trim()) {
+      const updatedLogs = logs.map(log => 
+        log.userName === user.name ? { ...log, userName: editName.trim() } : log
+      );
+      setLogs(updatedLogs);
+    }
+  
+    setUser({
+      ...user,
+      name: editName.trim(),
+      charType: editCharType,
+      className: selectedClass.name
+    });
+    setIsEditingProfile(false);
+  };
+
+  // CSVファイルアップロード処理
+  const handleFileUpload = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const text = event.target.result;
+      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(l => l);
+      
+      const data = {};
+      lines.forEach(line => {
+        const parts = line.split(',');
+        if (parts.length >= 2) {
+          const key = parts[0].replace(/^"|"$/g, '').trim();
+          const val = parts[1].replace(/^"|"$/g, '').trim();
+          data[key] = val;
+        }
+      });
+
+      const getCsvValue = (...keys) => {
+        for (const key of keys) {
+          if (Object.prototype.hasOwnProperty.call(data, key) && String(data[key]).trim() !== "") {
+            return String(data[key]).trim();
+          }
+        }
+        return "";
+      };
+
+      const rawArea = getCsvValue(
+        "エリア(施設都道府県)",
+        "エリア",
+        "都道府県",
+        "地域"
+      );
+      const areaName = PREF_TO_AREA[rawArea] || '関東';
+      const csvUserName = getCsvValue(
+        "担当者名(営業担当者名)",
+        "担当者名",
+        "営業担当",
+        "担当者"
+      ) || user.name;
+      const csvClientName = getCsvValue(
+        "しせつ(施設名)",
+        "施設名",
+        "施設"
+      ) || "ななしのしせつ";
+      const csvHearing = parseInt(getCsvValue(
+        "ヒアリング(件数)",
+        "ヒアリング"
+      ) || "0", 10) || 0;
+      const csvEstimate = parseInt(getCsvValue(
+        "見積もり(件数)",
+        "見積もり"
+      ) || "0", 10) || 0;
+      const csvContract = parseInt(getCsvValue(
+        "契約(件数)",
+        "契約"
+      ) || "0", 10) || 0;
+      const csvProfit = parseInt(getCsvValue(
+        "利益(円)",
+        "利益",
+        "りえき"
+      ) || "0", 10) || 0;
+      
+      const newClient = {
+        id: Date.now(),
+        name: csvClientName,
+        status: '未着手',
+        area: areaName,
+        progress: {
+          hearing: csvHearing,
+          estimate: csvEstimate,
+          contract: csvContract,
+        },
+        profit: csvProfit,
+      };
+
+      if (newClient.progress.contract > 0) newClient.status = "契約済み";
+      else if (newClient.progress.estimate > 0) newClient.status = "見積もり中";
+      else if (newClient.progress.hearing > 0) newClient.status = "ヒアリング中";
+      
+      // ログと報酬の処理
+      let expGained = 0;
+      let goldGained = 0;
+      let newLogs = [];
+      let kpiUpdates = { ...kpi };
+      const dateStr = new Date().toLocaleDateString('ja-JP', { month: 'numeric', day: 'numeric' });
+
+      newLogs.push({
+        id: Date.now() + 5,
+        date: dateStr,
+        userName: csvUserName,
+        clientName: newClient.name,
+        area: newClient.area,
+        actionType: "クエスト追加",
+        earnedExp: 0,
+        sales: 0,
+        profit: 0
+      });
+
+      if (newClient.progress.hearing > 0) {
+        expGained += newClient.progress.hearing * ACTIONS.HEARING.exp;
+        goldGained += newClient.progress.hearing * ACTIONS.HEARING.gold;
+        kpiUpdates.hearing.current += newClient.progress.hearing;
+        newLogs.push({ id: Date.now() + 1, date: dateStr, userName: csvUserName, clientName: newClient.name, area: newClient.area, actionType: "ヒアリング", earnedExp: newClient.progress.hearing * ACTIONS.HEARING.exp, sales: 0, profit: 0 });
+      }
+      if (newClient.progress.estimate > 0) {
+        expGained += newClient.progress.estimate * ACTIONS.ESTIMATE.exp;
+        goldGained += newClient.progress.estimate * ACTIONS.ESTIMATE.gold;
+        kpiUpdates.estimate.current += newClient.progress.estimate;
+        newLogs.push({ id: Date.now() + 2, date: dateStr, userName: csvUserName, clientName: newClient.name, area: newClient.area, actionType: "見積もり", earnedExp: newClient.progress.estimate * ACTIONS.ESTIMATE.exp, sales: newClient.progress.estimate * ACTIONS.ESTIMATE.baseSales, profit: 0 });
+      }
+      if (newClient.progress.contract > 0) {
+        expGained += newClient.progress.contract * ACTIONS.CONTRACT.exp;
+        goldGained += newClient.progress.contract * ACTIONS.CONTRACT.gold;
+        kpiUpdates.contract.current += newClient.progress.contract;
+        newLogs.push({ id: Date.now() + 3, date: dateStr, userName: csvUserName, clientName: newClient.name, area: newClient.area, actionType: "契約", earnedExp: newClient.progress.contract * ACTIONS.CONTRACT.exp, sales: newClient.progress.contract * ACTIONS.CONTRACT.baseSales, profit: newClient.profit > 0 ? newClient.profit : 0 });
+      } else if (newClient.profit > 0) {
+        newLogs.push({ id: Date.now() + 4, date: dateStr, userName: csvUserName, clientName: newClient.name, area: newClient.area, actionType: "利益更新", earnedExp: 0, sales: 0, profit: newClient.profit });
+      }
+
+      setClients(prev => [...prev, newClient]);
+      setLogs(prev => [...newLogs.reverse(), ...prev]);
+      setKpi(kpiUpdates);
+
+      let msg = `${csvUserName} が あたらしいクエスト\n「${newClient.name}」を ついかしました！`;
+      let shouldPlayCelebration = false;
+
+      // 現在のユーザー自身が取り込んだCSVの場合は経験値とゴールドを反映
+      if (csvUserName === user.name) {
+        let newExp = user.exp + expGained;
+        let newLevel = Math.floor(newExp / 100) + 1;
+        let isLevelUp = newLevel > user.level;
+        let newNextExp = newLevel * 100;
+
+        setUser({ ...user, exp: newExp, gold: user.gold + goldGained, level: newLevel, nextExp: newNextExp });
+
+        if (expGained > 0) msg += `\n\nけいけんち ${expGained} を かくとく！\n${goldGained}ゴールド を てにいれた！`;
+        if (isLevelUp) msg += `\n\n${user.name}の レベルが\n${newLevel} に あがった！`;
+        shouldPlayCelebration = expGained > 0 || isLevelUp;
+      } else {
+        if (expGained > 0) msg += `\n\n${csvUserName}は ギルドで\nおおきな こうけんを しました！`;
+      }
+
+      setSelectedClientId(String(newClient.id)); 
+      
+      setPopup({ show: true, message: msg, isHighlight: true });
+      if (timerRef.current) clearTimeout(timerRef.current);
+      timerRef.current = setTimeout(() => setPopup({ show: false, message: "", isHighlight: false }), 4000);
+
+      if (shouldPlayCelebration) {
+        playRetroBgm();
+        try {
+          localStorage.setItem(STARTUP_POP_STORAGE_KEY, JSON.stringify({
+            message: `さいかいボーナス！\n\n${msg}`,
+            createdAt: Date.now()
+          }));
+        } catch {
+          // localStorage error is non-fatal
+        }
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = ''; 
+  };
+
+  // 進捗報告をギルドに反映
+  const handleReport = () => {
+    const client = clients.find(c => String(c.id) === selectedClientId);
+    if (!client) return;
+
+    const diffHearing = editProgress.hearing - client.progress.hearing;
+    const diffEstimate = editProgress.estimate - client.progress.estimate;
+    const diffContract = editProgress.contract - client.progress.contract;
+    const diffProfit = editProgress.profit - client.profit;
+
+    if (diffHearing === 0 && diffEstimate === 0 && diffContract === 0 && diffProfit === 0) {
+      setPopup({ show: true, message: "しんちょくに へんかは ありません。", isHighlight: false });
+      if (timerRef.current) clearTimeout(timerRef.current);
+      timerRef.current = setTimeout(() => setPopup({ show: false, message: "", isHighlight: false }), 2000);
+      return;
+    }
+
+    let expGained = 0;
+    let goldGained = 0;
+    let newLogs = [];
+    let kpiUpdates = { ...kpi };
+
+    const dateStr = new Date().toLocaleDateString('ja-JP', { month: 'numeric', day: 'numeric' });
+
+    kpiUpdates.hearing.current = Math.max(0, kpiUpdates.hearing.current + diffHearing);
+    kpiUpdates.estimate.current = Math.max(0, kpiUpdates.estimate.current + diffEstimate);
+    kpiUpdates.contract.current = Math.max(0, kpiUpdates.contract.current + diffContract);
+
+    // プラスの差分がある場合に、報酬ログを追加
+    if (diffHearing > 0) {
+      expGained += diffHearing * ACTIONS.HEARING.exp;
+      goldGained += diffHearing * ACTIONS.HEARING.gold;
+      newLogs.push({ id: Date.now() + 1, date: dateStr, userName: user.name, clientName: client.name, area: client.area, actionType: "ヒアリング", earnedExp: diffHearing * ACTIONS.HEARING.exp, sales: 0, profit: 0 });
+    }
+    if (diffEstimate > 0) {
+      expGained += diffEstimate * ACTIONS.ESTIMATE.exp;
+      goldGained += diffEstimate * ACTIONS.ESTIMATE.gold;
+      newLogs.push({ id: Date.now() + 2, date: dateStr, userName: user.name, clientName: client.name, area: client.area, actionType: "見積もり", earnedExp: diffEstimate * ACTIONS.ESTIMATE.exp, sales: diffEstimate * ACTIONS.ESTIMATE.baseSales, profit: 0 });
+    }
+    if (diffContract > 0) {
+      expGained += diffContract * ACTIONS.CONTRACT.exp;
+      goldGained += diffContract * ACTIONS.CONTRACT.gold;
+      newLogs.push({ id: Date.now() + 3, date: dateStr, userName: user.name, clientName: client.name, area: client.area, actionType: "契約", earnedExp: diffContract * ACTIONS.CONTRACT.exp, sales: diffContract * ACTIONS.CONTRACT.baseSales, profit: diffProfit > 0 ? diffProfit : 0 });
+    } else if (diffProfit > 0) {
+       newLogs.push({ id: Date.now() + 4, date: dateStr, userName: user.name, clientName: client.name, area: client.area, actionType: "利益更新", earnedExp: 0, sales: 0, profit: diffProfit });
+    }
+
+    // 差分がすべてマイナス/ゼロの場合も、履歴として残す
+    if (diffHearing <= 0 && diffEstimate <= 0 && diffContract <= 0 && diffProfit <= 0) {
+       newLogs.push({ id: Date.now() + 5, date: dateStr, userName: user.name, clientName: client.name, area: client.area, actionType: "記録なし", earnedExp: 0, sales: 0, profit: diffProfit });
+    }
+
+    // レベル更新
+    let newExp = user.exp + expGained;
+    let newLevel = Math.floor(newExp / 100) + 1;
+    let isLevelUp = newLevel > user.level;
+    let newNextExp = newLevel * 100;
+
+    setUser({ ...user, exp: newExp, gold: user.gold + goldGained, level: newLevel, nextExp: newNextExp });
+    setKpi(kpiUpdates);
+    setLogs([...newLogs.reverse(), ...logs]);
+
+    // クライアントの状態を更新
+    let nextStatus = client.status;
+    if (editProgress.contract > 0) nextStatus = "契約済み";
+    else if (editProgress.estimate > 0) nextStatus = "見積もり中";
+    else if (editProgress.hearing > 0) nextStatus = "ヒアリング中";
+
+    const updatedClients = clients.map(c => 
+      String(c.id) === String(client.id) 
+      ? { ...c, status: nextStatus, progress: { hearing: editProgress.hearing, estimate: editProgress.estimate, contract: editProgress.contract }, profit: editProgress.profit }
+      : c
+    );
+    setClients(updatedClients);
+
+    let msg = "";
+    if (expGained > 0 || diffProfit > 0) {
+      msg = `${user.name}は ほうこくを まとめた！\n\nけいけんち ${expGained} を かくとく！\n${goldGained}ゴールド を てにいれた！`;
+      if (diffProfit > 0 && diffContract > 0) msg += `\n\n${formatG(diffProfit)} の りえきを\nせいやくで かくとく！`;
+      else if (diffProfit > 0) msg += `\n\n${formatG(diffProfit)} の りえきを\nついかで かくとく！`;
+      if (isLevelUp) msg += `\n\n${user.name}の レベルが\n${newLevel} に あがった！`;
+    } else {
+      msg = `${user.name}は きろくを\nただしく しゅうせいした！`;
+    }
+
+    setPopup({ show: true, message: msg, isHighlight: isLevelUp || diffProfit > 0 });
+
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => {
+      setPopup({ show: false, message: "", isHighlight: false });
+    }, 4500); 
+  };
+
+  const dashboardData = logs.reduce((acc, log) => {
+    acc.total.sales += (log.sales || 0);
+    acc.total.profit += (log.profit || 0);
+    if(!acc.users[log.userName]) acc.users[log.userName] = { sales: 0, profit: 0 };
+    acc.users[log.userName].sales += (log.sales || 0);
+    acc.users[log.userName].profit += (log.profit || 0);
+    return acc;
+  }, { total: { sales: 0, profit: 0 }, users: {} });
+
+  const sortedUsers = Object.entries(dashboardData.users).sort((a, b) => b[1].profit - a[1].profit || b[1].sales - a[1].sales);
+
+  const renderUserProfileModal = () => {
+    if (!selectedUserProfile) return null;
+    
+    const isSelf = selectedUserProfile === user.name;
+    const charInfo = isSelf 
+      ? { id: user.id, charType: user.charType, className: user.className, level: user.level }
+      : USERS_MASTER[selectedUserProfile] || { id: 999, charType: 'hero', className: 'みならい', level: 1 };
+      
+    const userData = dashboardData.users[selectedUserProfile] || { sales: 0, profit: 0 };
+
+    return (
+      <div className="fixed inset-0 flex items-center justify-center bg-black/80 z-50 p-4 animate-fadeIn">
+        <DqWindow className="w-full max-w-sm relative pb-14" title="ぼうけんしゃ じょうほう">
+          <div className="flex flex-col items-center mb-6 mt-2">
+            <div className={`p-3 rounded-[6px] mb-3 ${getBgColorByLevel(charInfo.level)} ${getBorderClassByLevel(charInfo.level)}`}>
+               <PixelCharacter type={charInfo.charType} size={80} className="animate-bounce-slow" />
+            </div>
+            <div className="text-yellow-200 text-[13px]">{formatId(charInfo.id)}</div>
+            <div className="text-[19px] font-bold text-white mb-2">{selectedUserProfile}</div>
+            <div className="text-[15px] text-gray-300">しょくぎょう: {charInfo.className}</div>
+            <div className="text-[15px] text-gray-300">レベル: <span className="text-white">{charInfo.level}</span></div>
+          </div>
+          
+          <DqWindow title="ギルドでの こうけん" className="mb-4 text-[15px] leading-loose bg-black/50">
+            <div className="flex justify-between items-center mb-1">
+              <span className="text-gray-300">うりあげ</span>
+              <span>{formatG(userData.sales)}</span>
+            </div>
+            <div className="flex justify-between items-center">
+              <span className="text-gray-300">りえき</span>
+              <span className="text-yellow-200">{formatG(userData.profit)}</span>
+            </div>
+          </DqWindow>
+
+          <div className="flex justify-center mt-6">
+            <button 
+              onClick={() => setSelectedUserProfile(null)}
+              className="px-8 py-2 border-[3px] border-white bg-black hover:bg-white/20 text-[15px] rounded-[6px] transition-colors"
+            >
+              とじる
+            </button>
+          </div>
+        </DqWindow>
+      </div>
+    );
+  };
+
+  const renderHome = () => (
+    <div className="space-y-4 animate-fadeIn p-4 pb-20">
+      <DqWindow title="じょうたい">
+        {isEditingProfile ? (
+          <div className="space-y-4 animate-fadeIn mt-2">
+            <div>
+              <div className="text-[15px] mb-2">▼ なまえ</div>
+              <input 
+                type="text" 
+                value={editName} 
+                onChange={e => setEditName(e.target.value)} 
+                className="w-full bg-black border-[3px] border-white rounded-[4px] p-2 text-white font-dq focus:outline-none focus:border-yellow-300 text-[17px]"
+                maxLength={10}
+              />
+            </div>
+            <div>
+              <div className="text-[15px] mb-2 mt-4">▼ しょくぎょう</div>
+              <div className="grid grid-cols-3 gap-2">
+                {CHAR_CLASSES.map(c => (
+                   <div 
+                     key={c.type} 
+                     onClick={() => setEditCharType(c.type)}
+                     className={`border-[3px] rounded-[4px] p-2 flex flex-col items-center cursor-pointer transition-colors ${editCharType === c.type ? 'border-yellow-300 bg-white/20' : 'border-white bg-black hover:bg-gray-800'}`}
+                   >
+                     <PixelCharacter type={c.type} size={48} />
+                     <div className="text-[12px] sm:text-[14px] text-center mt-3">{c.name}</div>
+                   </div>
+                ))}
+              </div>
+            </div>
+            <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-white/30">
+              <button onClick={() => setIsEditingProfile(false)} className="px-4 py-2 text-[15px] hover:text-gray-300">もどる</button>
+              <button onClick={handleSaveProfile} className="px-6 py-2 border-[3px] border-white rounded-[4px] text-white hover:bg-white hover:text-black transition-colors">けってい</button>
+            </div>
+          </div>
+        ) : (
+          <div className="mt-2">
+            <div className="flex gap-4 items-start mb-4">
+              <div className={`p-2 shrink-0 rounded-[6px] transition-all duration-500 ${getBgColorByLevel(user.level)} ${getBorderClassByLevel(user.level)}`}>
+                 <PixelCharacter type={user.charType} size={72} className="animate-bounce-slow" />
+              </div>
+              <div className="flex-1 text-[15px] sm:text-[17px] leading-loose pt-1">
+                <div className="text-yellow-200 text-[13px] leading-none mb-1">{formatId(user.id)}</div>
+                <div>なまえ: {user.name}</div>
+                <div>しょくぎょう: {user.className}</div>
+                <div>レベル: <span className="text-white">{user.level}</span></div>
+              </div>
+            </div>
+            <div className="text-right mt-4">
+              <button 
+                onClick={() => { setEditName(user.name); setEditCharType(user.charType); setIsEditingProfile(true); }} 
+                className="text-[14px] text-gray-300 hover:text-white border-b border-gray-400 hover:border-white transition-colors pb-0.5"
+              >
+                すがたを かえる ▶
+              </button>
+            </div>
+          </div>
+        )}
+      </DqWindow>
+
+      <div className="grid grid-cols-2 gap-4">
+        <DqWindow>
+          <div className="text-[15px]">けいけんち</div>
+          <div className="text-right text-[17px] mb-3">{user.exp}</div>
+          <div className="text-[15px]">つぎのレベル</div>
+          <div className="text-right text-[17px]">{100 - (user.exp % 100)}</div>
+          <ProgressBar current={user.exp % 100} target={100} colorClass="bg-blue-500" />
+        </DqWindow>
+        
+        <DqWindow>
+          <div className="text-[15px]">しょじきん</div>
+          <div className="text-right text-[17px] text-yellow-300">{formatG(user.gold)}</div>
+          <div className="mt-4 flex justify-center opacity-80">
+            <span className="text-[32px]">G</span>
+          </div>
+        </DqWindow>
+      </div>
+
+      <DqWindow title="もくひょう (KPI)">
+        <div className="space-y-4 mt-2">
+          {Object.entries(kpi).map(([key, data]) => (
+            <div key={key}>
+              <div className="flex justify-between text-[15px] mb-1">
+                <span>{data.icon} {data.name}</span>
+                <span className={data.current >= data.target ? 'text-yellow-300 font-bold' : ''}>
+                  {data.current} <span className="text-gray-400">/ {data.target}</span>
+                </span>
+              </div>
+              <ProgressBar current={data.current} target={data.target} colorClass={data.color} />
+            </div>
+          ))}
+        </div>
+      </DqWindow>
+    </div>
+  );
+
+  const renderVillage = () => {
+    const userProfitMap = new Map(sortedUsers);
+    if (!userProfitMap.has(user.name)) {
+      userProfitMap.set(user.name, { sales: 0, profit: 0 });
+    }
+
+    const villageContributors = Array.from(userProfitMap.entries())
+      .map(([userName, data]) => {
+        const profit = Math.max(0, data?.profit || 0);
+        const points = Math.floor(profit / VILLAGE_PROFIT_UNIT);
+        return {
+          userName,
+          profit,
+          points,
+          houses: Math.min(12, points),
+          facilities: Math.min(4, Math.floor(points / 4)),
+          vehicles: Math.min(3, Math.floor(points / 7)),
+          charInfo: getCharInfo(userName)
+        };
+      })
+      .sort((a, b) => b.profit - a.profit);
+
+    const totalVillagePoints = villageContributors.reduce((sum, userData) => sum + userData.points, 0);
+    const totalVillageProfit = villageContributors.reduce((sum, userData) => sum + userData.profit, 0);
+    const unlockedMilestones = VILLAGE_MILESTONES.filter((milestone) => totalVillageProfit >= milestone.threshold);
+    const latestMilestone = unlockedMilestones.length > 0 ? unlockedMilestones[unlockedMilestones.length - 1] : null;
+    const nextMilestone = VILLAGE_MILESTONES.find((milestone) => totalVillageProfit < milestone.threshold) || null;
+    const previousThreshold = latestMilestone ? latestMilestone.threshold : 0;
+    const nextThreshold = nextMilestone ? nextMilestone.threshold : previousThreshold + 1;
+    const phaseProgress = nextMilestone
+      ? Math.min(100, Math.floor(((totalVillageProfit - previousThreshold) / Math.max(1, nextThreshold - previousThreshold)) * 100))
+      : 100;
+    const villagePhaseLabel = latestMilestone ? latestMilestone.phase : "第0段階: 未開拓";
+    const recentUnlockedMilestones = unlockedMilestones.slice(-6).reverse();
+    const isMilestoneUnlocked = (threshold) => totalVillageProfit >= threshold;
+
+    const milestoneFeatures = [
+      { threshold: 50000, left: 31, bottom: 25, glyph: "看", title: "始まりの看板", bg: "#fef3c7", fg: "#111827" },
+      { threshold: 100000, left: 24, bottom: 24, glyph: "火", title: "焚き火とテント", bg: "#fb923c", fg: "#111827" },
+      { threshold: 150000, left: 40, bottom: 24, glyph: "井", title: "古びた井戸", bg: "#bfdbfe", fg: "#111827" },
+      { threshold: 200000, left: 51, bottom: 22, glyph: "菜", title: "家庭菜園", bg: "#86efac", fg: "#111827" },
+      { threshold: 250000, left: 62, bottom: 23, glyph: "倉", title: "道具置き場", bg: "#d6d3d1", fg: "#111827" },
+      { threshold: 300000, left: 24, bottom: 29, glyph: "家", title: "木の家", bg: "#f5f5f4", fg: "#111827" },
+      { threshold: 350000, left: 46, bottom: 18, glyph: "道", title: "土の道", bg: "#ca8a04", fg: "#111827" },
+      { threshold: 400000, left: 80, bottom: 17, glyph: "柵", title: "木の柵", bg: "#92400e", fg: "#ffffff" },
+      { threshold: 450000, left: 37, bottom: 20, glyph: "人", title: "2人目の村人", bg: "#fca5a5", fg: "#111827" },
+      { threshold: 500000, left: 46, bottom: 29, glyph: "長", title: "村長の家", bg: "#fef08a", fg: "#111827" },
+
+      { threshold: 550000, left: 82, bottom: 37, glyph: "祠", title: "小さな祠", bg: "#f5d0fe", fg: "#111827" },
+      { threshold: 600000, left: 68, bottom: 23, glyph: "鶏", title: "鶏小屋", bg: "#ffffff", fg: "#111827" },
+      { threshold: 650000, left: 58, bottom: 20, glyph: "灯", title: "松明の街灯", bg: "#f59e0b", fg: "#111827" },
+      { threshold: 700000, left: 20, bottom: 28, glyph: "橋", title: "石造りの橋", bg: "#cbd5e1", fg: "#111827" },
+      { threshold: 750000, left: 63, bottom: 32, glyph: "店", title: "雑貨屋", bg: "#dbeafe", fg: "#111827" },
+      { threshold: 800000, left: 56, bottom: 18, glyph: "荷", title: "行商人の荷車", bg: "#fdba74", fg: "#111827" },
+      { threshold: 850000, left: 75, bottom: 23, glyph: "花", title: "花壇", bg: "#f9a8d4", fg: "#111827" },
+      { threshold: 900000, left: 74, bottom: 33, glyph: "鍛", title: "鍛冶屋", bg: "#9ca3af", fg: "#111827" },
+      { threshold: 950000, left: 22, bottom: 36, glyph: "車", title: "水車小屋", bg: "#bfdbfe", fg: "#111827" },
+      { threshold: 1000000, left: 52, bottom: 28, glyph: "泉", title: "中央噴水", bg: "#93c5fd", fg: "#111827" },
+
+      { threshold: 1050000, left: 36, bottom: 31, glyph: "酒", title: "酒場", bg: "#fca5a5", fg: "#111827" },
+      { threshold: 1100000, left: 58, bottom: 25, glyph: "板", title: "掲示板", bg: "#e7e5e4", fg: "#111827" },
+      { threshold: 1150000, left: 47, bottom: 16, glyph: "石", title: "石畳の道", bg: "#d1d5db", fg: "#111827" },
+      { threshold: 1200000, left: 82, bottom: 22, glyph: "果", title: "果樹園", bg: "#84cc16", fg: "#111827" },
+      { threshold: 1250000, left: 46, bottom: 20, glyph: "屋", title: "料理人の屋台", bg: "#fdba74", fg: "#111827" },
+      { threshold: 1300000, left: 60, bottom: 40, glyph: "塔", title: "時計塔", bg: "#cbd5e1", fg: "#111827" },
+      { threshold: 1350000, left: 31, bottom: 38, glyph: "本", title: "図書室", bg: "#ddd6fe", fg: "#111827" },
+      { threshold: 1400000, left: 54, bottom: 24, glyph: "像", title: "開拓者の像", bg: "#e5e7eb", fg: "#111827" },
+      { threshold: 1450000, left: 79, bottom: 23, glyph: "馬", title: "厩舎", bg: "#fed7aa", fg: "#111827" },
+      { threshold: 1500000, left: 89, bottom: 30, glyph: "門", title: "見張り塔と門", bg: "#cbd5e1", fg: "#111827" },
+
+      { threshold: 1550000, left: 25, bottom: 43, glyph: "薬", title: "薬草園と診療所", bg: "#86efac", fg: "#111827" },
+      { threshold: 1600000, left: 44, bottom: 43, glyph: "学", title: "学問所", bg: "#bfdbfe", fg: "#111827" },
+      { threshold: 1650000, left: 67, bottom: 41, glyph: "服", title: "仕立て屋", bg: "#f9a8d4", fg: "#111827" },
+      { threshold: 1700000, left: 84, bottom: 47, glyph: "魔", title: "魔術師の塔", bg: "#c4b5fd", fg: "#111827" },
+      { threshold: 1750000, left: 50, bottom: 17, glyph: "劇", title: "劇場", bg: "#fca5a5", fg: "#111827" },
+      { threshold: 1800000, left: 44, bottom: 30, glyph: "邸", title: "豪邸", bg: "#f8fafc", fg: "#111827" },
+      { threshold: 1850000, left: 74, bottom: 17, glyph: "庫", title: "大倉庫", bg: "#d6d3d1", fg: "#111827" },
+      { threshold: 1900000, left: 33, bottom: 18, glyph: "湯", title: "公衆浴場", bg: "#67e8f9", fg: "#111827" },
+      { threshold: 1950000, left: 16, bottom: 58, glyph: "祝", title: "お祝い花火", bg: "#fde68a", fg: "#111827" },
+      { threshold: 2000000, left: 82, bottom: 44, glyph: "城", title: "迎賓館", bg: "#e2e8f0", fg: "#111827" },
+    ];
+
+    const villagerName = villageContributors[1]?.userName || villageContributors[0]?.userName || "村人A";
+    const villagerCharType = villageContributors[1]?.charInfo?.charType || villageContributors[0]?.charInfo?.charType || "merchant";
+    const villagerComment = latestMilestone
+      ? `「${latestMilestone.title} が できたよ。${latestMilestone.comment}」`
+      : "「まずは 5万G ためて、かんばんを 立てよう！」";
+
+    const totalHouses = Math.min(36, totalVillagePoints + Math.floor(totalVillagePoints / 3));
+    const totalFacilities = Math.min(14, Math.floor(totalVillagePoints / 3));
+    const totalTowers = Math.min(6, Math.floor(totalVillagePoints / 8));
+    const totalVehicles = Math.min(4, Math.floor(totalVillagePoints / 6));
+    const totalWalkers = Math.min(7, Math.floor(totalVillagePoints / 4));
+    const totalFields = Math.min(16, 4 + Math.floor(totalVillagePoints / 2));
+    const totalTrees = Math.min(70, 18 + totalVillagePoints * 2);
+    const totalSmokeStacks = Math.min(8, Math.floor(totalVillagePoints / 3));
+    const totalBoats = Math.min(3, Math.floor(totalVillagePoints / 10));
+    const totalWindmills = Math.min(3, Math.floor(totalVillagePoints / 11));
+    const totalLamps = Math.min(14, Math.max(2, Math.floor(totalVillagePoints / 2)));
+    const totalWaterSparkles = Math.min(24, 8 + Math.floor(totalVillagePoints / 2));
+    const hasAirship = totalVillagePoints >= 28;
+    const hasCastle = totalVillageProfit >= 2000000;
+    const lampLaneCount = Math.max(1, Math.ceil(totalLamps / 2));
+
+    const houseSlots = Array.from({ length: 36 }, (_, i) => {
+      const row = Math.floor(i / 9);
+      const col = i % 9;
+      return { left: 5 + col * 10.1 + (row % 2 === 1 ? 2.8 : 0), bottom: 16 + row * 8, row };
+    });
+
+    const facilitySlots = Array.from({ length: 14 }, (_, i) => {
+      const row = Math.floor(i / 7);
+      const col = i % 7;
+      return { left: 5 + col * 13.4 + (row % 2 === 1 ? 1.8 : 0), bottom: 42 + row * 11 };
+    });
+
+    const towerSlots = [
+      { left: 7, bottom: 57 },
+      { left: 24, bottom: 60 },
+      { left: 40, bottom: 62 },
+      { left: 58, bottom: 60 },
+      { left: 76, bottom: 59 },
+      { left: 90, bottom: 63 },
+    ];
+
+    const fieldSlots = Array.from({ length: 16 }, (_, i) => {
+      const row = Math.floor(i / 4);
+      const col = i % 4;
+      const palette = ['#8ea74f', '#779643', '#9ea85a', '#6f8f3d'];
+      return {
+        left: 31 + col * 14 + (row % 2 === 1 ? 2.6 : 0),
+        bottom: 14 + row * 7.4,
+        width: 11 + ((i * 3) % 3),
+        height: 5 + (i % 2),
+        color: palette[i % palette.length]
+      };
+    });
+
+    const treeSlots = Array.from({ length: 70 }, (_, i) => {
+      const band = Math.floor(i / 14);
+      const col = i % 14;
+      return {
+        left: 3 + col * 7 + (band % 2 === 1 ? 2.6 : 0),
+        bottom: 24 + band * 5.8 + ((col + band) % 3 === 0 ? 0.8 : 0),
+        scale: 0.7 + band * 0.08 + ((col % 3) * 0.03)
+      };
+    });
+
+    const cloudSlots = [
+      { top: 7, size: 70, delay: '0s', duration: '44s', opacity: 0.42 },
+      { top: 11, size: 55, delay: '-10s', duration: '39s', opacity: 0.35 },
+      { top: 5, size: 85, delay: '-20s', duration: '52s', opacity: 0.3 },
+      { top: 14, size: 62, delay: '-28s', duration: '41s', opacity: 0.37 }
+    ];
+
+    return (
+      <div className="space-y-4 animate-fadeIn p-4 pb-20">
+        <DqWindow title="かいえんたい村">
+          <div className="mt-1 mb-3 text-[13px] leading-relaxed">
+            りえき <span className="text-yellow-200">{formatG(totalVillageProfit)}</span> / 2,000,000 G
+            <span className="ml-2 text-gray-300">({unlockedMilestones.length} / {VILLAGE_MILESTONES.length} イベント)</span>
+          </div>
+          <div className="mb-3 text-[11px] text-gray-300">
+            げんざい: <span className="text-yellow-200">{villagePhaseLabel}</span>
+            {nextMilestone && (
+              <span className="ml-2">
+                つぎ: <span className="text-white">{Math.floor(nextMilestone.threshold / 10000)}万G で {nextMilestone.title}</span>
+              </span>
+            )}
+          </div>
+
+          <div className="relative h-[330px] border-[2px] border-white bg-[#2b63c8] overflow-hidden">
+            <div
+              className="absolute inset-0"
+              style={{
+                background: 'linear-gradient(180deg, #b9e2ff 0%, #8dc6ff 22%, #6698de 52%, #4f8a3f 52%, #3f7034 100%)'
+              }}
+            />
+            <div className="absolute left-[11%] top-[7%] w-24 h-24 rounded-full bg-[#fff7cc]/40 blur-[2px]" />
+
+            {cloudSlots.map((cloud, idx) => (
+              <div
+                key={`cloud-${idx}`}
+                className="absolute village-cloud-drift"
+                style={{
+                  top: `${cloud.top}%`,
+                  left: `${-18 + idx * 26}%`,
+                  width: `${cloud.size}px`,
+                  height: `${Math.round(cloud.size * 0.26)}px`,
+                  opacity: cloud.opacity,
+                  animationDelay: cloud.delay,
+                  animationDuration: cloud.duration
+                }}
+              >
+                <div className="absolute left-0 top-[4px] w-[52%] h-[70%] rounded-full bg-white/90" />
+                <div className="absolute left-[30%] top-0 w-[44%] h-[74%] rounded-full bg-white/85" />
+                <div className="absolute right-0 top-[6px] w-[40%] h-[68%] rounded-full bg-white/88" />
+              </div>
+            ))}
+
+            <div
+              className="absolute inset-x-0 bottom-[56%] h-[24%] opacity-90"
+              style={{
+                background: 'linear-gradient(180deg, #8795a6 0%, #6f7f90 100%)',
+                clipPath: 'polygon(0% 100%, 6% 64%, 14% 75%, 21% 52%, 30% 70%, 39% 48%, 47% 71%, 55% 44%, 63% 67%, 74% 40%, 83% 72%, 93% 46%, 100% 64%, 100% 100%)'
+              }}
+            />
+            <div
+              className="absolute inset-x-0 bottom-[50%] h-[20%] opacity-85"
+              style={{
+                background: 'linear-gradient(180deg, #758596 0%, #5f7385 100%)',
+                clipPath: 'polygon(0% 100%, 8% 62%, 17% 73%, 29% 45%, 37% 66%, 46% 51%, 57% 72%, 68% 43%, 79% 66%, 90% 48%, 100% 68%, 100% 100%)'
+              }}
+            />
+
+            <div
+              className="absolute inset-x-0 bottom-[44%] h-[12%]"
+              style={{
+                backgroundImage: 'repeating-linear-gradient(90deg, #2f6638 0px, #2f6638 6px, #2a5b32 6px, #2a5b32 12px)'
+              }}
+            />
+            <div className="absolute inset-x-0 bottom-0 h-[58%] bg-gradient-to-b from-[#6ea24d] via-[#4f8a3f] to-[#3f7034]" />
+            <div className="absolute inset-x-0 bottom-[17%] h-[11%] bg-gradient-to-b from-[#c5a26a] to-[#ab8651] border-y-[2px] border-black/35" />
+            <div className="absolute inset-x-0 bottom-[38%] h-[7%] bg-gradient-to-b from-[#b8935b] to-[#9a7745] border-y border-black/30 opacity-90" />
+
+            <div
+              className="absolute left-[14%] bottom-0 w-[11%] h-[62%] border-x border-[#93c5fd]/40"
+              style={{
+                background: 'linear-gradient(180deg, #70b7ff 0%, #3f86d6 55%, #2e6db4 100%)',
+                clipPath: 'polygon(19% 0%, 84% 0%, 100% 11%, 95% 28%, 78% 46%, 90% 67%, 70% 100%, 22% 100%, 0% 82%, 6% 64%, 0% 42%, 9% 20%)'
+              }}
+            />
+            <div
+              className="absolute left-[12.6%] bottom-[20%] w-[14.8%] h-[3.2%] border-y border-black/35"
+              style={{
+                background: 'linear-gradient(90deg, #5ca3ef 0%, #73b6ff 100%)',
+                clipPath: 'polygon(0% 70%, 12% 25%, 78% 30%, 100% 70%, 86% 100%, 10% 100%)'
+              }}
+            />
+
+            {Array.from({ length: totalWaterSparkles }).map((_, idx) => (
+              <div
+                key={`water-sparkle-${idx}`}
+                className="absolute village-water-shimmer"
+                style={{
+                  left: `${13.8 + ((idx * 11) % 12)}%`,
+                  bottom: `${5 + ((idx * 13) % 56)}%`,
+                  width: `${2 + (idx % 2)}px`,
+                  height: '2px',
+                  backgroundColor: '#dbeafe',
+                  opacity: 0.85,
+                  animationDelay: `${idx * 0.16}s`
+                }}
+              />
+            ))}
+
+            {fieldSlots.slice(0, totalFields).map((slot, idx) => (
+              <div
+                key={`field-${idx}`}
+                className="absolute border border-black/40"
+                style={{
+                  left: `${slot.left}%`,
+                  bottom: `${slot.bottom}%`,
+                  width: `${slot.width}%`,
+                  height: `${slot.height}%`,
+                  backgroundColor: slot.color
+                }}
+              >
+                <div
+                  className="absolute inset-[1px] opacity-45"
+                  style={{ backgroundImage: 'repeating-linear-gradient(90deg, #d7e1a4 0px, #d7e1a4 2px, transparent 2px, transparent 4px)' }}
+                />
+              </div>
+            ))}
+
+            {treeSlots.slice(0, totalTrees).map((slot, idx) => (
+              <div
+                key={`tree-${idx}`}
+                className="absolute"
+                style={{ left: `${slot.left}%`, bottom: `${slot.bottom}%`, transform: `scale(${slot.scale})`, transformOrigin: 'bottom center' }}
+              >
+                <div className="relative w-[10px] h-[14px]">
+                  <div className="absolute left-[3px] bottom-0 w-[3px] h-[5px] bg-[#6b3d18]" />
+                  <div className="absolute left-0 bottom-[3px] w-[10px] h-[8px] bg-[#2e6a32] border border-black/30" />
+                  <div className="absolute left-[1px] bottom-[7px] w-[8px] h-[6px] bg-[#3f8244] border border-black/25" />
+                  <div className="absolute left-[3px] bottom-[10px] w-[4px] h-[3px] bg-[#79b26a]" />
+                </div>
+              </div>
+            ))}
+
+            {hasCastle && (
+              <div className="absolute right-[6%] bottom-[43%] w-[16%] h-[22%]">
+                <div className="absolute inset-0 border-[2px] border-black bg-[#dae5f3]" />
+                <div className="absolute left-[8%] top-[-16%] w-[20%] h-[28%] border-[2px] border-black bg-[#cbd8e8]" />
+                <div className="absolute right-[8%] top-[-16%] w-[20%] h-[28%] border-[2px] border-black bg-[#cbd8e8]" />
+                <div className="absolute left-[10%] top-[-21%] w-[16%] h-[8%] bg-[#7f1d1d] border border-black" />
+                <div className="absolute right-[10%] top-[-21%] w-[16%] h-[8%] bg-[#7f1d1d] border border-black" />
+                <div className="absolute left-[42%] top-[30%] w-[16%] h-[30%] bg-[#7c4b22] border border-black" />
+                <div className="absolute left-[20%] top-[18%] w-[9%] h-[9%] bg-yellow-200 village-window" />
+                <div className="absolute right-[20%] top-[18%] w-[9%] h-[9%] bg-yellow-200 village-window" />
+              </div>
+            )}
+
+            {houseSlots.slice(0, totalHouses).map((slot, idx) => {
+              const wallPalette = ['#f8fafc', '#fef3c7', '#e2e8f0', '#fee2e2'];
+              const roofPalette = ['#b91c1c', '#92400e', '#334155', '#0f766e'];
+              const depthScale = 0.76 + slot.row * 0.11;
+              const variant = idx % 4;
+              const hasChimney = idx < totalSmokeStacks && idx % 2 === 0;
+              return (
+                <div
+                  key={`house-${idx}`}
+                  className="absolute"
+                  style={{
+                    left: `${slot.left}%`,
+                    bottom: `${slot.bottom}%`,
+                    transform: `translateX(-50%) scale(${depthScale})`,
+                    transformOrigin: 'bottom center',
+                    zIndex: 30 + slot.row
+                  }}
+                >
+                  <div className="absolute left-[2px] -bottom-[2px] w-[26px] h-[3px] bg-black/35" />
+                  <div className="relative w-[26px] h-[18px] border-[2px] border-black" style={{ backgroundColor: wallPalette[variant] }}>
+                    <div className="absolute inset-y-0 right-0 w-[5px] bg-black/10" />
+                    <div className="absolute -top-[6px] left-[-2px] w-[30px] h-[6px] border-[2px] border-black border-b-0" style={{ backgroundColor: roofPalette[variant] }} />
+                    <div className="absolute left-[3px] top-[4px] w-[4px] h-[4px] bg-yellow-200 village-window" style={{ animationDelay: `${(idx % 5) * 0.18}s` }} />
+                    <div className="absolute right-[3px] top-[4px] w-[4px] h-[4px] bg-yellow-200 village-window" style={{ animationDelay: `${(idx % 7) * 0.16}s` }} />
+                    <div className="absolute left-1/2 -translate-x-1/2 bottom-0 w-[5px] h-[7px] bg-[#7c4b22] border border-black/30 border-b-0" />
+                    {hasChimney && (
+                      <>
+                        <div className="absolute right-[2px] -top-[11px] w-[4px] h-[7px] bg-[#9a6240] border border-black/35" />
+                        <div className="absolute right-[2px] -top-[14px] w-[4px] h-[4px] rounded-full bg-white/65 village-smoke-rise" style={{ animationDelay: `${idx * 0.2}s` }} />
+                      </>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+
+            {facilitySlots.slice(0, totalFacilities).map((slot, idx) => (
+              <div
+                key={`facility-${idx}`}
+                className="absolute"
+                style={{
+                  left: `${slot.left}%`,
+                  bottom: `${slot.bottom}%`,
+                  transform: `translateX(-50%) scale(${0.86 + Math.floor(idx / 7) * 0.12})`,
+                  transformOrigin: 'bottom center',
+                  zIndex: 38 + Math.floor(idx / 7)
+                }}
+              >
+                <div className="absolute left-[3px] -bottom-[2px] w-[34px] h-[3px] bg-black/35" />
+                <div className="relative w-[34px] h-[22px] border-[2px] border-black bg-[#dde9f8]">
+                  <div className="absolute inset-y-0 right-0 w-[6px] bg-black/10" />
+                  <div className="absolute -top-[7px] left-[-2px] w-[38px] h-[7px] bg-[#8b1e1e] border-[2px] border-black border-b-0" />
+                  <div className="absolute left-[12px] top-[6px] w-[10px] h-[10px] bg-[#1f8f52] border border-black">
+                    <div className="absolute left-1/2 -translate-x-1/2 top-[1px] w-[2px] h-[8px] bg-white" />
+                    <div className="absolute top-1/2 -translate-y-1/2 left-[1px] w-[8px] h-[2px] bg-white" />
+                  </div>
+                  <div className="absolute left-[4px] bottom-[2px] w-[5px] h-[5px] bg-yellow-200 village-window" />
+                  <div className="absolute right-[4px] bottom-[2px] w-[5px] h-[5px] bg-yellow-200 village-window" />
+                </div>
+              </div>
+            ))}
+
+            {towerSlots.slice(0, totalTowers).map((slot, idx) => (
+              <div
+                key={`tower-${idx}`}
+                className="absolute"
+                style={{ left: `${slot.left}%`, bottom: `${slot.bottom}%`, zIndex: 70 + idx }}
+              >
+                <div className="relative w-[16px] h-[46px] border-[2px] border-black bg-[#d9e4f2]">
+                  <div className="absolute inset-y-0 right-0 w-[4px] bg-black/10" />
+                  <div className="absolute -top-[6px] left-[-2px] w-[20px] h-[6px] bg-[#32435d] border-[2px] border-black border-b-0" />
+                  <div className="absolute left-[5px] top-[5px] w-[4px] h-[4px] bg-yellow-200 village-window" />
+                  <div className="absolute left-[5px] top-[15px] w-[4px] h-[4px] bg-yellow-200 village-window" />
+                  {idx < totalWindmills && (
+                    <div className="absolute left-1/2 top-[40%] w-[2px] h-[2px] village-windmill-spin">
+                      <div className="absolute left-[-10px] top-[-1px] w-[20px] h-[2px] bg-[#f8fafc] border border-black/40" />
+                      <div className="absolute left-[-1px] top-[-10px] w-[2px] h-[20px] bg-[#f8fafc] border border-black/40" />
+                    </div>
+                  )}
+                </div>
+              </div>
+            ))}
+
+            {Array.from({ length: totalLamps }).map((_, idx) => {
+              const isUpperLane = idx % 2 === 1;
+              const laneIndex = Math.floor(idx / 2);
+              const left = lampLaneCount === 1 ? 50 : 8 + (laneIndex * 82) / (lampLaneCount - 1);
+              const bottom = isUpperLane ? 38.4 : 17.2;
+              return (
+                <div key={`lamp-${idx}`} className="absolute" style={{ left: `${left}%`, bottom: `${bottom}%`, zIndex: 100 }}>
+                  <div className="relative w-[2px] h-[11px] bg-[#1f2937]">
+                    <div className="absolute left-[-2px] top-[-4px] w-[6px] h-[4px] bg-[#fde68a] border border-black/40 village-window" />
+                  </div>
+                </div>
+              );
+            })}
+
+            {Array.from({ length: totalVehicles }).map((_, idx) => (
+              <div
+                key={`cart-${idx}`}
+                className="absolute village-cart-run"
+                style={{ bottom: `${17 + (idx % 2) * 0.8}%`, animationDelay: `${idx * 1.8}s`, animationDuration: `${8.4 + idx * 1.3}s`, zIndex: 130 }}
+              >
+                <div className="relative w-9 h-4">
+                  <div className="absolute left-0 top-[1px] w-7 h-[7px] bg-[#9a622f] border border-black" />
+                  <div className="absolute left-[1px] top-[2px] w-[5px] h-[2px] bg-[#d1a47b]" />
+                  <div className="absolute left-[2px] bottom-0 w-[3px] h-[3px] bg-black" />
+                  <div className="absolute left-[7px] bottom-0 w-[3px] h-[3px] bg-black" />
+                  <div className="absolute right-0 top-[2px] w-[2px] h-[2px] bg-[#facc15]" />
+                </div>
+              </div>
+            ))}
+
+            {Array.from({ length: totalWalkers }).map((_, idx) => (
+              <div
+                key={`walker-${idx}`}
+                className="absolute village-walker-run"
+                style={{ bottom: `${20 + (idx % 3) * 1.3}%`, animationDelay: `${idx * 1.1}s`, animationDuration: `${10 + idx * 1.2}s`, zIndex: 120 }}
+              >
+                <div className="relative w-3 h-5">
+                  <div className="absolute top-0 left-[2px] w-[8px] h-[4px] bg-[#f6c7a6] border border-black" />
+                  <div className="absolute top-[3px] left-0 w-[12px] h-[7px] bg-[#1d4ed8] border border-black" />
+                  <div className="absolute bottom-0 left-[1px] w-[3px] h-[5px] bg-black" />
+                  <div className="absolute bottom-0 right-[1px] w-[3px] h-[5px] bg-black" />
+                </div>
+              </div>
+            ))}
+
+            {Array.from({ length: totalBoats }).map((_, idx) => (
+              <div
+                key={`boat-${idx}`}
+                className="absolute village-boat-run"
+                style={{ bottom: `${8 + (idx % 2) * 6}%`, animationDelay: `${idx * 2.4}s`, animationDuration: `${15 + idx * 2}s`, zIndex: 112 }}
+              >
+                <div className="relative w-6 h-3">
+                  <div className="absolute left-0 bottom-0 w-6 h-[2px] bg-[#5b3a1e]" />
+                  <div className="absolute left-[1px] bottom-[2px] w-4 h-[2px] bg-[#7c4b22]" />
+                  <div className="absolute left-[3px] bottom-[4px] w-[1px] h-[4px] bg-[#f8fafc]" />
+                  <div className="absolute left-[4px] bottom-[6px] w-[3px] h-[2px] bg-[#dbeafe]" />
+                </div>
+              </div>
+            ))}
+
+            {hasAirship && (
+              <div className="absolute village-airship-run z-[140]">
+                <div className="absolute left-[7px] top-[8px] w-[44px] h-[4px] bg-black/20 blur-[1px]" />
+                <div className="relative w-14 h-6 border-[2px] border-black bg-[#e5e7eb]">
+                  <div className="absolute left-[3px] top-[1px] w-[8px] h-[2px] bg-white" />
+                  <div className="absolute left-[13px] top-[1px] w-[8px] h-[2px] bg-white" />
+                  <div className="absolute left-[23px] top-[1px] w-[8px] h-[2px] bg-white" />
+                  <div className="absolute left-[33px] top-[1px] w-[8px] h-[2px] bg-white" />
+                  <div className="absolute left-[43px] top-[1px] w-[8px] h-[2px] bg-white" />
+                  <div className="absolute right-[-6px] top-[2px] w-0 h-0 border-y-[4px] border-y-transparent border-l-[6px] border-l-[#94a3b8]" />
+                </div>
+              </div>
+            )}
+
+            {milestoneFeatures.map((feature, idx) => {
+              if (!isMilestoneUnlocked(feature.threshold)) return null;
+              const isLatestFeature = latestMilestone?.threshold === feature.threshold;
+              const animationClass = feature.threshold >= 1950000 ? "village-milestone-flash" : "village-milestone-bob";
+              return (
+                <div
+                  key={`milestone-feature-${feature.threshold}`}
+                  className={`absolute z-[170] ${animationClass}`}
+                  style={{ left: `${feature.left}%`, bottom: `${feature.bottom}%`, animationDelay: `${idx * 0.06}s` }}
+                  title={`${Math.floor(feature.threshold / 10000)}万G: ${feature.title}`}
+                >
+                  <div
+                    className={`w-[17px] h-[17px] border border-black text-[9px] leading-none flex items-center justify-center ${isLatestFeature ? "ring-2 ring-yellow-200 ring-offset-1 ring-offset-black/70" : ""}`}
+                    style={{ backgroundColor: feature.bg, color: feature.fg }}
+                  >
+                    {feature.glyph}
+                  </div>
+                </div>
+              );
+            })}
+
+            <div className="absolute right-2 bottom-2 z-[210] flex items-end gap-2">
+              <div className="p-[2px] rounded-[4px] bg-black/70 border border-white/70 village-milestone-bob">
+                <PixelCharacter type={villagerCharType} size={22} />
+              </div>
+              <div className="max-w-[195px] px-2 py-1 bg-black/78 border border-white/75 rounded-[3px] text-[11px] leading-snug">
+                <div className="text-[10px] text-yellow-200 mb-[2px]">{villagerName}</div>
+                <div>{villagerComment}</div>
+              </div>
+            </div>
+
+            <div className="absolute top-2 left-2 px-2 py-1 bg-black/55 border border-white/70 text-[11px] z-[180]">
+              Village Lv {unlockedMilestones.length}
+            </div>
+            <div className="absolute top-2 right-2 px-2 py-1 bg-black/55 border border-white/70 text-[11px] text-right z-[180] max-w-[65%]">
+              <div className="text-yellow-200 truncate">{villagePhaseLabel}</div>
+              <div className="truncate">{latestMilestone ? latestMilestone.title : "次は始まりの看板"}</div>
+              <div className="text-gray-300">{phaseProgress}%</div>
+            </div>
+          </div>
+        </DqWindow>
+
+        <DqWindow title="むらの はってん ようす">
+          <div className="space-y-2 mt-2">
+            <div className="p-2 border-[2px] border-white/60 bg-black/40 rounded-[4px]">
+              <div className="text-[13px]">
+                現在段階: <span className="text-yellow-200">{villagePhaseLabel}</span>
+              </div>
+              <div className="text-[11px] text-gray-300 mt-1">
+                次の目標: {nextMilestone ? `${Math.floor(nextMilestone.threshold / 10000)}万G で ${nextMilestone.title}` : "すべての発展イベントを達成しました"}
+              </div>
+              <div className="fc-progress mt-2">
+                <div className="fc-progress-fill bg-emerald-400" style={{ width: `${phaseProgress}%` }} />
+              </div>
+              <div className="text-[11px] text-right text-gray-300 mt-1">{phaseProgress}%</div>
+            </div>
+
+            <div className="p-2 border-[2px] border-white/60 bg-black/30 rounded-[4px]">
+              <div className="text-[12px] text-yellow-200 mb-1">直近の発展イベント</div>
+              <div className="space-y-1 max-h-[92px] overflow-y-auto custom-scrollbar pr-1">
+                {recentUnlockedMilestones.length > 0 ? recentUnlockedMilestones.map((item) => (
+                  <div key={`recent-${item.threshold}`} className="text-[11px]">
+                    <span className="text-gray-300">{Math.floor(item.threshold / 10000)}万G:</span> {item.title}
+                  </div>
+                )) : (
+                  <div className="text-[11px] text-gray-300">まだ発展イベントがありません</div>
+                )}
+              </div>
+            </div>
+
+            <div className="p-2 border-[2px] border-white/60 bg-black/25 rounded-[4px]">
+              <div className="text-[12px] text-yellow-200 mb-1">発展チェック (5万〜200万)</div>
+              <div className="space-y-1 max-h-[150px] overflow-y-auto custom-scrollbar pr-1">
+                {VILLAGE_MILESTONES.map((item, idx) => {
+                  const unlocked = isMilestoneUnlocked(item.threshold);
+                  return (
+                    <div key={`check-${item.threshold}`} className={`text-[11px] px-1 py-[2px] border ${unlocked ? "border-yellow-300/55 bg-yellow-500/10 text-yellow-100" : "border-white/20 bg-black/20 text-gray-400"}`}>
+                      <span className="inline-block w-[16px] text-center">{unlocked ? "済" : "未"}</span>
+                      <span className="mr-1">{idx + 1}.</span>
+                      <span className="mr-1">{Math.floor(item.threshold / 10000)}万</span>
+                      <span>{item.title}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {villageContributors.map((entry) => (
+              <div key={`village-${entry.userName}`} className="p-2 border-[2px] border-white/60 bg-black/40 rounded-[4px]">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <div className={`p-1 rounded-[4px] shrink-0 ${getBgColorByLevel(entry.charInfo.level)} ${getBorderClassByLevel(entry.charInfo.level)}`}>
+                      <PixelCharacter type={entry.charInfo.charType} size={28} />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-[14px] font-bold truncate">{entry.userName}</div>
+                      <div className="text-[11px] text-gray-300">利益 {formatG(entry.profit)} / 発展 {entry.points}pt</div>
+                    </div>
+                  </div>
+                  <div className="text-[11px] text-yellow-200 text-right whitespace-nowrap">
+                    <div>家 {entry.houses}</div>
+                    <div>施設 {entry.facilities} 乗り物 {entry.vehicles}</div>
+                  </div>
+                </div>
+                <div className="mt-2 flex items-center gap-[3px]">
+                  {Array.from({ length: Math.min(12, entry.points) }).map((_, idx) => (
+                    <div key={`pt-${entry.userName}-${idx}`} className="w-2 h-2 bg-yellow-300 border border-black" />
+                  ))}
+                  {entry.points > 12 && <span className="text-[11px] text-gray-300">+{entry.points - 12}</span>}
+                  {entry.points === 0 && <span className="text-[11px] text-gray-300">まだ発展ポイントがありません</span>}
+                </div>
+              </div>
+            ))}
+          </div>
+        </DqWindow>
+      </div>
+    );
+  };
+
+  const renderMap = () => {
+    const selectedClient = clients.find(c => String(c.id) === selectedClientId);
+    const highlightedArea = selectedClient?.area || null;
+    const highlightedCode = highlightedArea ? AREA_TO_MAP_CODE[highlightedArea] : null;
+    const selectedClientOwnerName = selectedClient
+      ? (logs.find(log => log.clientName === selectedClient.name)?.userName || user.name)
+      : null;
+    const selectedClientOwnerChar = selectedClientOwnerName ? getCharInfo(selectedClientOwnerName) : null;
+
+    return (
+      <div className="space-y-4 animate-fadeIn p-4 pb-20">
+        <DqWindow title="クエスト" className="relative">
+        <div className="absolute top-2 right-2 z-10 flex gap-2">
+          <button onClick={() => setMapZoom(Math.max(0.6, mapZoom - 0.2))} className="bg-black border-[2px] border-white w-8 h-8 rounded text-white flex items-center justify-center font-bold pb-1 hover:bg-white/20">-</button>
+          <button onClick={() => setMapZoom(Math.min(2, mapZoom + 0.2))} className="bg-black border-[2px] border-white w-8 h-8 rounded text-white flex items-center justify-center font-bold pb-1 hover:bg-white/20">+</button>
+        </div>
+        
+        <div className="bg-[#003366] border-[2px] border-blue-400 rounded-[4px] h-[300px] mt-2 flex items-center justify-center overflow-hidden">
+          <div className="relative" style={{ width: '320px', height: '300px', transform: `scale(${mapZoom * 0.9})`, transformOrigin: 'center' }}>
+            {/* 日本地図のドット表示 */}
+            {JAPAN_MAP_PIXELS.map((row, y) => 
+              row.split('').map((char, x) => {
+                if (char === '.') return null;
+                const isHighlightedPixel = highlightedCode === char;
+                return (
+                  <div
+                    key={`map-${x}-${y}`}
+                    className="absolute w-[10px] h-[10px] transition-all duration-200"
+                    style={{
+                      left: x * 10,
+                      top: y * 10,
+                      backgroundColor: isHighlightedPixel ? '#fde047' : MAP_COLORS[char],
+                      boxShadow: isHighlightedPixel ? '0 0 7px rgba(253,224,71,0.95)' : 'none',
+                      filter: isHighlightedPixel ? 'brightness(1.25)' : 'none',
+                      zIndex: isHighlightedPixel ? 5 : 1,
+                    }}
+                  />
+                );
+              })
+            )}
+
+            {/* エリア名ラベル */}
+            {AREA_LABELS.map(({ area, label, x, y }) => {
+              const isHighlightedLabel = highlightedArea === area;
+              return (
+                <div
+                  key={`label-${area}`}
+                  className={`absolute -translate-x-1/2 -translate-y-1/2 px-1 rounded pointer-events-none select-none font-bold ${
+                    isHighlightedLabel ? 'text-yellow-200 bg-black/75' : 'text-white bg-black/55'
+                  }`}
+                  style={{
+                    left: `${x}%`,
+                    top: `${y}%`,
+                    fontSize: '11px',
+                    lineHeight: 1.1,
+                    letterSpacing: '0.04em',
+                    textShadow: '0 1px 2px rgba(0,0,0,0.95)',
+                    boxShadow: isHighlightedLabel ? '0 0 8px rgba(253,224,71,0.6)' : 'none',
+                    zIndex: isHighlightedLabel ? 24 : 12,
+                  }}
+                >
+                  {label}
+                </div>
+              );
+            })}
+            
+            {/* クライアント(施設)ピン */}
+            {clients.map(client => {
+              const coords = MAP_COORDS[client.area];
+              if (!coords) return null;
+              const isSelected = selectedClientId === String(client.id);
+              const isDone = client.status === '契約済み';
+              
+              return (
+                <div 
+                  key={`pin-${client.id}`} 
+                  className={`absolute w-6 h-6 -ml-3 -mt-3 flex items-center justify-center cursor-pointer z-20 transition-transform ${isSelected ? 'scale-150 animate-bounce' : 'hover:scale-125'}`}
+                  style={{ left: `${coords.x}%`, top: `${coords.y}%` }}
+                  onClick={() => setSelectedClientId(String(client.id))}
+                >
+                  <div className={`w-3 h-3 rounded-full border-[2px] border-black shadow-md ${isDone ? 'bg-gray-500' : isSelected ? 'bg-red-500' : 'bg-yellow-400'}`}></div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="mt-4">
+          <div className="text-[15px] mb-2">▼ もくてきちを えらぶ</div>
+          <select 
+            className="w-full bg-black border-[3px] border-white text-white p-2 rounded-[4px] font-dq focus:outline-none focus:border-yellow-300 text-[15px]"
+            value={selectedClientId}
+            onChange={(e) => setSelectedClientId(e.target.value)}
+          >
+            <option value="">-- えらんでください --</option>
+            {clients.map(c => (
+              <option key={c.id} value={c.id}>
+                {c.area}・{c.name} ({c.status})
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {/* CSV取り込みボタン */}
+        <div className="mt-4 border-t-[2px] border-dashed border-gray-600 pt-3">
+          <div className="text-[14px] text-yellow-300 mb-2">▼ しせつデータ(CSV)を よみこむ</div>
+          <label className="cursor-pointer inline-block bg-black border-[2px] border-white text-white px-4 py-2 rounded-[4px] hover:bg-white/20 transition-colors text-[14px] sm:text-[15px]">
+            ▶ CSVファイルを えらぶ <input type="file" accept=".csv" className="hidden" onChange={handleFileUpload} />
+          </label>
+        </div>
+      </DqWindow>
+
+      {/* 選択中クライアントの進捗を編集して報告するUI */}
+      {selectedClientId && editProgress && (
+        <DqWindow title="しんちょく の ほうこく">
+          {selectedClientOwnerName && selectedClientOwnerChar && (
+            <div className="mt-2 mb-3 p-2 border-[2px] border-white/60 bg-black/40 rounded-[4px] flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2 min-w-0">
+                <div className={`p-1 rounded-[4px] shrink-0 ${getBgColorByLevel(selectedClientOwnerChar.level)} ${getBorderClassByLevel(selectedClientOwnerChar.level)}`}>
+                  <PixelCharacter type={selectedClientOwnerChar.charType} size={26} />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-[11px] text-gray-300 leading-none mb-1">たんとうしゃ</div>
+                  <div className="text-[14px] font-bold text-white truncate">{selectedClientOwnerName}</div>
+                </div>
+              </div>
+              <div className="text-[12px] text-yellow-200 whitespace-nowrap">{selectedClientOwnerChar.className}</div>
+            </div>
+          )}
+          <div className="space-y-3 mt-2">
+            <div className="flex items-center justify-between bg-white/5 p-2 rounded">
+              <span className="text-[14px] sm:text-[15px]">耳 ヒアリング</span>
+              <div className="flex items-center gap-2">
+                <input 
+                  type="number" 
+                  value={editProgress.hearing} 
+                  onChange={e => setEditProgress({...editProgress, hearing: parseInt(e.target.value, 10) || 0})} 
+                  className="w-16 sm:w-20 bg-black border-[2px] border-white text-right p-1 text-[15px] focus:border-yellow-300 focus:outline-none" 
+                  min="0" 
+                />
+                <span className="text-[15px]">件</span>
+              </div>
+            </div>
+            
+            <div className="flex items-center justify-between bg-white/5 p-2 rounded">
+              <span className="text-[14px] sm:text-[15px]">巻 見積もり</span>
+              <div className="flex items-center gap-2">
+                <input 
+                  type="number" 
+                  value={editProgress.estimate} 
+                  onChange={e => setEditProgress({...editProgress, estimate: parseInt(e.target.value, 10) || 0})} 
+                  className="w-16 sm:w-20 bg-black border-[2px] border-white text-right p-1 text-[15px] focus:border-yellow-300 focus:outline-none" 
+                  min="0" 
+                />
+                <span className="text-[15px]">件</span>
+              </div>
+            </div>
+            
+            <div className="flex items-center justify-between bg-white/5 p-2 rounded">
+              <span className="text-[14px] sm:text-[15px]">冠 契約</span>
+              <div className="flex items-center gap-2">
+                <input 
+                  type="number" 
+                  value={editProgress.contract} 
+                  onChange={e => setEditProgress({...editProgress, contract: parseInt(e.target.value, 10) || 0})} 
+                  className="w-16 sm:w-20 bg-black border-[2px] border-white text-right p-1 text-[15px] focus:border-yellow-300 focus:outline-none" 
+                  min="0" 
+                />
+                <span className="text-[15px]">件</span>
+              </div>
+            </div>
+            
+            <div className="flex items-center justify-between bg-white/5 p-2 rounded">
+              <span className="text-[14px] sm:text-[15px]">利益（円）</span>
+              <div className="flex items-center gap-2">
+                <input 
+                  type="number" 
+                  value={editProgress.profit} 
+                  onChange={e => setEditProgress({...editProgress, profit: parseInt(e.target.value, 10) || 0})} 
+                  className="w-24 sm:w-32 bg-black border-[2px] border-white text-right p-1 text-[15px] focus:border-yellow-300 focus:outline-none" 
+                  min="0" 
+                />
+                <span className="text-[15px]">G</span>
+              </div>
+            </div>
+          </div>
+          
+          <div className="mt-4 pt-3 border-t-[2px] border-dashed border-gray-600">
+            <DqCommand onClick={handleReport}>
+              ギルドに ほうこくする
+            </DqCommand>
+          </div>
+        </DqWindow>
+      )}
+      </div>
+    );
+  };
+
+  const renderGuild = () => (
+    <div className="space-y-4 animate-fadeIn p-4 pb-20">
+      <div className="flex gap-2 mb-2">
+        <button 
+          onClick={() => setGuildTab('sales')}
+          className={`flex-1 py-2 border-[3px] rounded-[4px] text-[14px] sm:text-[15px] font-bold transition-colors ${guildTab === 'sales' ? 'bg-white text-black border-white' : 'bg-black text-white border-gray-500 hover:border-white'}`}
+        >
+          ランキング
+        </button>
+        <button 
+          onClick={() => setGuildTab('logs')}
+          className={`flex-1 py-2 border-[3px] rounded-[4px] text-[14px] sm:text-[15px] font-bold transition-colors ${guildTab === 'logs' ? 'bg-white text-black border-white' : 'bg-black text-white border-gray-500 hover:border-white'}`}
+        >
+          ぼうけんのきろく
+        </button>
+      </div>
+
+      {guildTab === 'sales' ? (
+        <DqWindow title="うりあげ・こうけんしゃ" className="mt-4">
+          <div className="space-y-3 mt-2">
+            {sortedUsers.map(([userName, data], index) => {
+              const charInfo = getCharInfo(userName);
+              const rank = index + 1;
+              const rankColor = rank === 1 ? 'text-yellow-300' : rank === 2 ? 'text-gray-300' : rank === 3 ? 'text-orange-400' : 'text-white';
+              
+              return (
+                <div key={userName} 
+                  className={`flex items-center gap-3 p-2 rounded-[4px] border-[2px] cursor-pointer hover:bg-white/10 transition-colors ${userName === user.name ? 'border-yellow-300 bg-white/5' : 'border-gray-700'}`}
+                  onClick={() => setSelectedUserProfile(userName)}
+                >
+                  <div className={`text-[19px] font-bold w-6 text-center ${rankColor}`}>{rank}</div>
+                  <div className={`p-1 rounded-[4px] ${getBgColorByLevel(charInfo.level)} ${getBorderClassByLevel(charInfo.level)}`}>
+                    <PixelCharacter type={charInfo.charType} size={32} />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="text-[15px] font-bold truncate">{userName}</div>
+                    <div className="text-[12px] text-gray-400">Lv.{charInfo.level} {charInfo.className}</div>
+                  </div>
+                  <div className="text-right text-[14px]">
+                    <div className="text-yellow-200">{formatG(data.profit)}</div>
+                    <div className="text-gray-400 text-[11px]">売上 {formatG(data.sales)}</div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </DqWindow>
+      ) : (
+        <DqWindow title="さいきんの できごと" className="mt-4">
+          <div className="space-y-4 mt-2">
+            {logs.map((log) => {
+              const charInfo = getCharInfo(log.userName);
+              return (
+                <div key={log.id} className="border-b-[2px] border-dashed border-gray-700 pb-3 last:border-0">
+                  <div className="flex justify-between text-[13px] text-gray-400 mb-1">
+                    <span>{log.date}</span>
+                    <span>◆ {log.area}</span>
+                  </div>
+                  <div className="flex gap-3 items-start">
+                    <div 
+                      className={`relative cursor-pointer hover:opacity-80 transition-opacity mt-5 p-1 rounded border border-gray-600 ${getBgColorByLevel(charInfo.level)}`}
+                      onClick={() => setSelectedUserProfile(log.userName)}
+                    >
+                      <PixelCharacter type={charInfo.charType} size={28} />
+                      <div className="absolute -top-7 left-1/2 -translate-x-1/2 z-10 p-[2px] border-[2px] border-white bg-[#0d218b] animate-bounce-slow">
+                        <PixelActionBadge type={getActionBadgeType(log.actionType)} size={24} />
+                      </div>
+                    </div>
+                    <div className="flex-1 text-[14px] sm:text-[15px] leading-relaxed">
+                      <span className="font-bold text-yellow-200 cursor-pointer hover:underline" onClick={() => setSelectedUserProfile(log.userName)}>
+                        {log.userName}
+                      </span>
+                      は<br/>
+                      {log.clientName}で<br/>
+                      <span className="text-green-300">「{log.actionType}」</span> を ほうこく！
+                      {log.profit > 0 && (
+                        <div className="text-yellow-300 mt-1 animate-pulse font-bold">
+                          + {formatG(log.profit)} の りえき
+                        </div>
+                      )}
+                      {log.profit < 0 && (
+                        <div className="text-red-400 mt-1 font-bold">
+                          {formatG(log.profit)} の へんどうが ありました
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </DqWindow>
+      )}
+    </div>
+  );
+
+  return (
+    <div className="fc-shell min-h-[100dvh] bg-neutral-900 text-white font-sans flex justify-center items-center sm:p-4 md:p-8">
+      <style dangerouslySetInnerHTML={{__html: `
+        @import url('https://fonts.googleapis.com/css2?family=DotGothic16&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+        :root { color-scheme: dark; }
+        .fc-shell {
+          --fc-blue-0: #03081f;
+          --fc-blue-1: #0b1a72;
+          --fc-blue-2: #10238f;
+          --fc-blue-3: #2338bf;
+          --fc-text: #f8faff;
+          --fc-accent: #f6dc4f;
+          --fc-border: #ffffff;
+          --fc-shadow: #000000;
+          background: var(--fc-blue-0);
+        }
+        .font-dq { font-family: 'DotGothic16', sans-serif; }
+        .font-dq-title { font-family: 'Press Start 2P', 'DotGothic16', monospace; line-height: 1.15; letter-spacing: 0.03em; }
+        .dq-logo {
+          display: inline-block;
+          color: #f6dc4f;
+          font-weight: 700;
+          font-family: 'Press Start 2P', 'DotGothic16', monospace;
+          letter-spacing: 0.02em;
+          transform: none;
+        }
+        .dq-title-shadow { 
+          text-shadow:
+            -2px 0 0 #000, 2px 0 0 #000, 0 -2px 0 #000, 0 2px 0 #000,
+            -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000,
+            0 4px 0 #11207a;
+        }
+        .fc-frame {
+          background: var(--fc-blue-1);
+          border: 4px solid var(--fc-border);
+          box-shadow: 0 0 0 4px var(--fc-blue-1), 0 0 0 8px var(--fc-border), 8px 8px 0 var(--fc-shadow);
+        }
+        .fc-header {
+          background: var(--fc-blue-1);
+          border-bottom: 3px solid var(--fc-border);
+        }
+        .fc-main {
+          position: relative;
+          background: repeating-linear-gradient(0deg, #0b1a72 0px, #0b1a72 6px, #10238f 6px, #10238f 12px);
+          overflow-x: hidden;
+          overflow-y: auto;
+        }
+        .fc-main::before {
+          content: '';
+          position: absolute;
+          inset: 0;
+          background-image: url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMjgiIGhlaWdodD0iMTI4IiB2aWV3Qm94PSIwIDAgMTI4IDEyOCIgc2hhcGUtcmVuZGVyaW5nPSJjcmlzcEVkZ2VzIj4KICA8cmVjdCB3aWR0aD0iMTI4IiBoZWlnaHQ9IjEyOCIgZmlsbD0iIzFmNGVhOCIvPgogIDxyZWN0IHg9IjAiIHk9IjEwIiB3aWR0aD0iMTI4IiBoZWlnaHQ9IjMiIGZpbGw9IiMyZjY5Y2YiLz4KICA8cmVjdCB4PSIwIiB5PSIzNCIgd2lkdGg9IjEyOCIgaGVpZ2h0PSIzIiBmaWxsPSIjMmY2OWNmIi8+CiAgPHJlY3QgeD0iMCIgeT0iNjYiIHdpZHRoPSIxMjgiIGhlaWdodD0iMyIgZmlsbD0iIzJmNjljZiIvPgogIDxyZWN0IHg9IjAiIHk9IjEwMiIgd2lkdGg9IjEyOCIgaGVpZ2h0PSIzIiBmaWxsPSIjMmY2OWNmIi8+CgogIDxyZWN0IHg9IjgiIHk9IjEyIiB3aWR0aD0iNjgiIGhlaWdodD0iNTIiIGZpbGw9IiMyZDhkM2QiLz4KICA8cmVjdCB4PSIyMCIgeT0iNjAiIHdpZHRoPSI3MiIgaGVpZ2h0PSIzMCIgZmlsbD0iIzJkOGQzZCIvPgogIDxyZWN0IHg9IjgyIiB5PSIyNCIgd2lkdGg9IjM4IiBoZWlnaHQ9IjQ0IiBmaWxsPSIjMmQ4ZDNkIi8+CiAgPHJlY3QgeD0iNzIiIHk9Ijc2IiB3aWR0aD0iNDgiIGhlaWdodD0iMzYiIGZpbGw9IiMyZDhkM2QiLz4KCiAgPHJlY3QgeD0iMTQiIHk9IjE2IiB3aWR0aD0iMTQiIGhlaWdodD0iNSIgZmlsbD0iIzQ5YTg1NyIvPgogIDxyZWN0IHg9IjU2IiB5PSIxOCIgd2lkdGg9IjE4IiBoZWlnaHQ9IjUiIGZpbGw9IiM0OWE4NTciLz4KICA8cmVjdCB4PSIzMCIgeT0iNjQiIHdpZHRoPSIyMCIgaGVpZ2h0PSI1IiBmaWxsPSIjNDlhODU3Ii8+CiAgPHJlY3QgeD0iODYiIHk9IjMwIiB3aWR0aD0iMTYiIGhlaWdodD0iNSIgZmlsbD0iIzQ5YTg1NyIvPgogIDxyZWN0IHg9Ijg4IiB5PSI4MCIgd2lkdGg9IjE2IiBoZWlnaHQ9IjUiIGZpbGw9IiM0OWE4NTciLz4KCiAgPHJlY3QgeD0iMjQiIHk9IjQwIiB3aWR0aD0iNjIiIGhlaWdodD0iOCIgZmlsbD0iI2I4OWI2MiIvPgogIDxyZWN0IHg9IjUyIiB5PSI0MCIgd2lkdGg9IjgiIGhlaWdodD0iNTIiIGZpbGw9IiNiODliNjIiLz4KICA8cmVjdCB4PSIzMCIgeT0iNzIiIHdpZHRoPSI2NCIgaGVpZ2h0PSI4IiBmaWxsPSIjYjg5YjYyIi8+CiAgPHJlY3QgeD0iODgiIHk9IjkyIiB3aWR0aD0iMjIiIGhlaWdodD0iNiIgZmlsbD0iI2I4OWI2MiIvPgoKICA8cmVjdCB4PSIyMCIgeT0iMjYiIHdpZHRoPSIxNCIgaGVpZ2h0PSIzIiBmaWxsPSIjYjkxYzFjIi8+CiAgPHJlY3QgeD0iMjIiIHk9IjI5IiB3aWR0aD0iMTAiIGhlaWdodD0iOCIgZmlsbD0iI2Y4ZmFmYyIvPgogIDxyZWN0IHg9IjI2IiB5PSIzMiIgd2lkdGg9IjIiIGhlaWdodD0iNSIgZmlsbD0iIzMzNDE1NSIvPgogIDxyZWN0IHg9IjM0IiB5PSIzMCIgd2lkdGg9IjQiIGhlaWdodD0iMiIgZmlsbD0iIzE2YTM0YSIvPgogIDxyZWN0IHg9IjM1IiB5PSIyOSIgd2lkdGg9IjIiIGhlaWdodD0iNCIgZmlsbD0iIzE2YTM0YSIvPgoKICA8cmVjdCB4PSI2MCIgeT0iNTIiIHdpZHRoPSIxNCIgaGVpZ2h0PSIzIiBmaWxsPSIjYjkxYzFjIi8+CiAgPHJlY3QgeD0iNjIiIHk9IjU1IiB3aWR0aD0iMTAiIGhlaWdodD0iOCIgZmlsbD0iI2Y4ZmFmYyIvPgogIDxyZWN0IHg9IjY2IiB5PSI1OCIgd2lkdGg9IjIiIGhlaWdodD0iNSIgZmlsbD0iIzMzNDE1NSIvPgogIDxyZWN0IHg9Ijc0IiB5PSI1NiIgd2lkdGg9IjQiIGhlaWdodD0iMiIgZmlsbD0iIzE2YTM0YSIvPgogIDxyZWN0IHg9Ijc1IiB5PSI1NSIgd2lkdGg9IjIiIGhlaWdodD0iNCIgZmlsbD0iIzE2YTM0YSIvPgoKICA8cmVjdCB4PSI5MCIgeT0iMzYiIHdpZHRoPSIxNCIgaGVpZ2h0PSIzIiBmaWxsPSIjYjkxYzFjIi8+CiAgPHJlY3QgeD0iOTIiIHk9IjM5IiB3aWR0aD0iMTAiIGhlaWdodD0iOCIgZmlsbD0iI2Y4ZmFmYyIvPgogIDxyZWN0IHg9Ijk2IiB5PSI0MiIgd2lkdGg9IjIiIGhlaWdodD0iNSIgZmlsbD0iIzMzNDE1NSIvPgogIDxyZWN0IHg9IjEwNCIgeT0iNDAiIHdpZHRoPSI0IiBoZWlnaHQ9IjIiIGZpbGw9IiMxNmEzNGEiLz4KICA8cmVjdCB4PSIxMDUiIHk9IjM5IiB3aWR0aD0iMiIgaGVpZ2h0PSI0IiBmaWxsPSIjMTZhMzRhIi8+CgogIDxyZWN0IHg9Ijg2IiB5PSI4NiIgd2lkdGg9IjE0IiBoZWlnaHQ9IjMiIGZpbGw9IiNiOTFjMWMiLz4KICA8cmVjdCB4PSI4OCIgeT0iODkiIHdpZHRoPSIxMCIgaGVpZ2h0PSI4IiBmaWxsPSIjZjhmYWZjIi8+CiAgPHJlY3QgeD0iOTIiIHk9IjkyIiB3aWR0aD0iMiIgaGVpZ2h0PSI1IiBmaWxsPSIjMzM0MTU1Ii8+CiAgPHJlY3QgeD0iMTAwIiB5PSI5MCIgd2lkdGg9IjQiIGhlaWdodD0iMiIgZmlsbD0iIzE2YTM0YSIvPgogIDxyZWN0IHg9IjEwMSIgeT0iODkiIHdpZHRoPSIyIiBoZWlnaHQ9IjQiIGZpbGw9IiMxNmEzNGEiLz4KPC9zdmc+');
+          background-size: 220px 220px;
+          background-repeat: repeat;
+          background-position: center top;
+          image-rendering: pixelated;
+          opacity: 0.34;
+          pointer-events: none;
+          z-index: 0;
+        }
+        .fc-main > div {
+          position: relative;
+          z-index: 1;
+        }
+        .fc-window {
+          background: var(--fc-blue-2);
+          border: 3px solid var(--fc-border);
+          box-shadow: inset 0 0 0 2px #0a1b74, inset 0 0 0 4px var(--fc-border), 4px 4px 0 var(--fc-shadow);
+          border-radius: 0 !important;
+        }
+        .fc-window-title {
+          background: var(--fc-blue-2);
+          border: 2px solid var(--fc-border);
+          line-height: 1.2;
+        }
+        .fc-command {
+          color: var(--fc-text);
+        }
+        .fc-command:hover,
+        .fc-command:focus-visible {
+          background: rgba(246, 220, 79, 0.18);
+        }
+        .fc-command.is-disabled {
+          opacity: 0.45;
+          color: #94a3b8;
+          cursor: not-allowed;
+        }
+        .fc-command-cursor {
+          color: var(--fc-accent);
+        }
+        .fc-progress {
+          width: 100%;
+          height: 10px;
+          background: #000;
+          border: 2px solid var(--fc-border);
+          box-shadow: inset 0 0 0 2px #0a1b74;
+          position: relative;
+          margin-top: 0.5rem;
+          overflow: hidden;
+        }
+        .fc-progress-fill {
+          height: 100%;
+        }
+        .fc-nav {
+          background: var(--fc-blue-1);
+          border-top: 3px solid var(--fc-border);
+        }
+        .fc-nav-btn {
+          flex: 1 1 0;
+          width: auto;
+          min-height: 48px;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          border: 2px solid transparent;
+          color: var(--fc-text);
+          transition: none;
+        }
+        .fc-nav-btn:hover {
+          border-color: var(--fc-border);
+          background: #1a2da8;
+        }
+        .fc-nav-btn.is-active {
+          border-color: var(--fc-border);
+          background: var(--fc-blue-3);
+          color: var(--fc-accent);
+        }
+        .fc-nav-caret {
+          font-size: 10px;
+          line-height: 1;
+          opacity: 0;
+          margin-bottom: 0.12rem;
+        }
+        .fc-nav-caret.is-active {
+          opacity: 1;
+          animation: blink 1s step-end infinite;
+        }
+        .fc-shell button,
+        .fc-shell input,
+        .fc-shell select,
+        .fc-shell textarea {
+          border-radius: 0 !important;
+          font-family: 'DotGothic16', sans-serif;
+        }
+        .fc-shell input,
+        .fc-shell select,
+        .fc-shell textarea {
+          background: #0d218b !important;
+          color: #fff !important;
+          border-color: #fff !important;
+          box-shadow: inset 0 0 0 1px #051053;
+        }
+        .fc-shell .bg-black {
+          background-color: #0d218b !important;
+        }
+        .fc-shell .text-yellow-300,
+        .fc-shell .text-yellow-200 {
+          color: #f6dc4f !important;
+        }
+        .custom-scrollbar::-webkit-scrollbar { width: 8px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #061350; border: 1px solid #fff; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #fff; border-radius: 0; }
+        .nav-safe-area { padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); }
+        @keyframes village-window-blink { 0%, 100% { opacity: 0.4; } 50% { opacity: 1; } }
+        .village-window { animation: village-window-blink 1.8s steps(2, end) infinite; }
+        @keyframes village-cart-run { 0% { left: -14%; } 100% { left: 104%; } }
+        .village-cart-run { left: -14%; animation: village-cart-run 9s linear infinite; }
+        @keyframes village-walker-run { 0% { left: 104%; } 100% { left: -10%; } }
+        .village-walker-run { left: 104%; animation: village-walker-run 12s linear infinite; }
+        @keyframes village-boat-run { 0% { left: 9%; } 100% { left: 20%; } }
+        .village-boat-run { left: 9%; animation: village-boat-run 14s ease-in-out infinite alternate; }
+        @keyframes village-water-shimmer { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+        .village-water-shimmer { animation: village-water-shimmer 1.4s steps(2, end) infinite; }
+        @keyframes village-smoke-rise { 0% { transform: translateY(0) scale(1); opacity: 0.7; } 100% { transform: translateY(-10px) scale(1.5); opacity: 0; } }
+        .village-smoke-rise { animation: village-smoke-rise 2.6s ease-out infinite; }
+        @keyframes village-windmill-spin { 0% { transform: translate(-50%, -50%) rotate(0deg); } 100% { transform: translate(-50%, -50%) rotate(360deg); } }
+        .village-windmill-spin { animation: village-windmill-spin 5s linear infinite; }
+        @keyframes village-cloud-drift { 0% { transform: translateX(0); } 100% { transform: translateX(22px); } }
+        .village-cloud-drift { animation: village-cloud-drift 44s linear infinite alternate; }
+        @keyframes village-airship-fly { 0% { left: -22%; top: 12%; } 45% { left: 40%; top: 7%; } 100% { left: 108%; top: 12%; } }
+        .village-airship-run { left: -22%; top: 12%; animation: village-airship-fly 18s linear infinite; }
+        @keyframes village-milestone-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+        .village-milestone-bob { animation: village-milestone-bob 2.2s steps(2, end) infinite; }
+        @keyframes village-milestone-flash { 0%, 100% { opacity: 0.8; transform: scale(1); } 50% { opacity: 1; transform: scale(1.08); } }
+        .village-milestone-flash { animation: village-milestone-flash 1.1s ease-in-out infinite; }
+        @media (max-width: 640px) {
+          .fc-frame {
+            border-width: 0;
+            box-shadow: none;
+          }
+        }
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+        .animate-blink { animation: blink 1s step-end infinite; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fadeIn { animation: fadeIn 0.3s ease-out forwards; }
+        @keyframes bounce-slow { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+        .animate-bounce-slow { animation: bounce-slow 1.8s steps(2, end) infinite; }
+      `}} />
+
+      <div className="fc-frame w-full h-[100dvh] overflow-hidden relative font-dq flex flex-col sm:h-[85vh] sm:max-h-[900px] sm:min-h-[600px] sm:max-w-[450px]">
+        
+        {/* ヘッダー */}
+        <header className="fc-header p-3 text-center shrink-0 z-20">
+          <h1 className="dq-logo text-[14px] sm:text-[16px] font-dq-title dq-title-shadow mt-1">Kaientai Quest</h1>
+        </header>
+
+        {/* メインコンテンツ */}
+        <main className="fc-main flex-1 overflow-y-auto custom-scrollbar relative">
+          <div className="min-h-full">
+            {currentScreen === 'home' && renderHome()}
+            {currentScreen === 'village' && renderVillage()}
+            {currentScreen === 'map' && renderMap()}
+            {currentScreen === 'guild' && renderGuild()}
+          </div>
+        </main>
+
+        {/* ナビゲーションバー */}
+        <nav className="fc-nav absolute bottom-0 left-0 w-full pt-2 px-2 nav-safe-area flex items-center gap-1 z-30 shrink-0">
+          <button 
+            onClick={() => setCurrentScreen('home')}
+            className={`fc-nav-btn ${currentScreen === 'home' ? 'is-active' : ''}`}
+          >
+            <span className={`fc-nav-caret ${currentScreen === 'home' ? 'is-active' : ''}`}>▶</span>
+            <span className="text-[11px] leading-none whitespace-nowrap">じょうたい</span>
+          </button>
+          <button 
+            onClick={() => setCurrentScreen('village')}
+            className={`fc-nav-btn ${currentScreen === 'village' ? 'is-active' : ''}`}
+          >
+            <span className={`fc-nav-caret ${currentScreen === 'village' ? 'is-active' : ''}`}>▶</span>
+            <span className="text-[11px] leading-none whitespace-nowrap">かいえんたい村</span>
+          </button>
+          <button 
+            onClick={() => setCurrentScreen('map')}
+            className={`fc-nav-btn ${currentScreen === 'map' ? 'is-active' : ''}`}
+          >
+            <span className={`fc-nav-caret ${currentScreen === 'map' ? 'is-active' : ''}`}>▶</span>
+            <span className="text-[11px] leading-none whitespace-nowrap">ぼうけん</span>
+          </button>
+          <button 
+            onClick={() => setCurrentScreen('guild')}
+            className={`fc-nav-btn ${currentScreen === 'guild' ? 'is-active' : ''}`}
+          >
+            <span className={`fc-nav-caret ${currentScreen === 'guild' ? 'is-active' : ''}`}>▶</span>
+            <span className="text-[11px] leading-none whitespace-nowrap">きろく</span>
+          </button>
+        </nav>
+
+        {/* アクション結果ポップアップ */}
+        {popup.show && (
+          <div className="absolute inset-0 z-40 flex items-center justify-center p-4 pointer-events-none">
+            <div className="absolute inset-0 bg-black/40 animate-fadeIn" />
+            <DqWindow className={`w-full relative z-50 animate-fadeIn ${popup.isHighlight ? 'border-yellow-400 shadow-[0_0_15px_rgba(250,204,21,0.5)]' : ''}`}>
+              <div className="whitespace-pre-wrap text-[17px] leading-loose">
+                {popup.message}
+              </div>
+              <div className="absolute bottom-2 right-4 animate-blink text-[20px]">▶</div>
+            </DqWindow>
+          </div>
+        )}
+
+        {/* プロフィール詳細モーダル */}
+        {renderUserProfileModal()}
+
+      </div>
+    </div>
+  );
+}
+
+
+
+
